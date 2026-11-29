@@ -16,7 +16,7 @@
 | [MODELSPEC.md](MODELSPEC.md) | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
 | [GIT.md](GIT.md) | Git/GitHub 交付、Signed-off-by、PR 与合并门禁 |
 | [TOOLS.md](TOOLS.md) | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
-| [T3CodeAgent.md](T3CodeAgent.md) | T3 Code 的 GPT 实现分工与委派 |
+| [T3CodeAgent.md](T3CodeAgent.md) | T3 Code 顶层实质任务的前台交接、Astra 编排与技术验收、worker 模型选择 |
 | [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | 模型与参数选择、成本、路由、任务简报、执行校验 |
 | [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | 委派任务记录、提问与答复 |
 | [PRINCIPLES.md](PRINCIPLES.md) | 专项判断原则 |
@@ -44,7 +44,7 @@
 - dsh：按已安装版本的文档定位用户级入口
 - JetBrains Air、Cindy 等前端：使用各自 profile 实际加载的用户级入口
 
-使用 Antigravity 时，定位当前 profile 实际加载的 `GEMINI.md`。若该 profile 支持 `@[label](path)`，可用它引用检出目录中的 [SYSTEM.md](SYSTEM.md)；Gemini CLI 使用其文档规定的 `@path` 导入语法。也可直接写入上面的读取指令。T3 Code 的实现任务按 SYSTEM 的条件读取 [T3CodeAgent.md](T3CodeAgent.md)。
+使用 Antigravity 时，定位当前 profile 实际加载的 `GEMINI.md`。若该 profile 支持 `@[label](path)`，可用它引用检出目录中的 [SYSTEM.md](SYSTEM.md)；Gemini CLI 使用其文档规定的 `@path` 导入语法。也可直接写入上面的读取指令。T3 Code 顶层主 agent 收到实质任务时，按 SYSTEM 的条件读取 [T3CodeAgent.md](T3CodeAgent.md)，再交给 Astra 编排。
 
 保存入口后，用所选客户端和 profile 启动新会话，确认实际后端读到了本次检出的 `SYSTEM.md`，并能按触发条件找到同一目录中的专项文件。
 

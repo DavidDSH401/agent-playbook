@@ -48,7 +48,7 @@ Before the relevant action, read the applicable files or sections from the check
   - Running project commands or tests → `Project execution environments`
   - Using RTK → `RTK`
   - Changing Hindsight integration, project identity, or knowledge organization → `Shared Hindsight standard`. For routine lookups, follow runtime memory instructions.
-- **Implementation in T3 Code.** Read `T3CodeAgent.md` before choosing who implements or starting implementation.
+- **Substantive tasks received by the top-level T3 Code agent.** Read `T3CodeAgent.md` before handing implementation, research, debugging, operations, or review to Astra.
 - **Preparing an authorized delegation.** Read `SUBAGENT_INSTRUCTIONS.md` before selecting or launching children.
 - **Specialized judgment.** Read only matching `PRINCIPLES.md` sections.
   - Fact versus preference, or whether to prototype → `Clarify facts before asking for decisions`
