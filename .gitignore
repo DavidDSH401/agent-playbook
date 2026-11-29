@@ -1,19 +1,34 @@
-# Credentials and local configuration
-.env
-.env.*
-!.env.example
-*.pem
-*.key
+# Inverse selection: Git records nothing unless it is selected here.
+#
+# The first rule ignores every root path. Each `!` rule re-allows one
+# selected path. New files stay invisible to Git until added below.
+# Credentials, local caches, editor files, and other unselected content
+# are excluded by default; no separate secret patterns are needed.
 
-# Local caches, backups, and artifacts
-/.cache/
-/.backups/
-/.artifacts/
-*.bak
-*.tmp
+/*
+!/.gitignore
 
-# Editor and operating-system files
-*.swp
-*.swo
-*~
-.DS_Store
+# Shared agent rules
+!/AGENTS.md
+!/CODING.md
+!/CONTEXTBRIDGE.md
+!/Design.md
+!/GIT.md
+!/MODELSPEC.md
+!/PERFORMANCE.md
+!/PRINCIPLES.md
+!/README.md
+!/SUBAGENT_INSTRUCTIONS.md
+!/SYSTEM.md
+!/T3CodeAgent.md
+!/TOOLS.md
+!/WORK.md
+
+# Selected documentation, re-opened one level at a time
+!/docs/
+/docs/*
+!/docs/agents/
+/docs/agents/*
+!/docs/agents/domain.md
+!/docs/agents/issue-tracker.md
+!/docs/agents/triage-labels.md
