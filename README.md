@@ -13,6 +13,7 @@
 | [CODING.md](CODING.md) | 编码、实跑验证、可运行行为变更的代码审查与评分 |
 | [Design.md](Design.md) | 前端视觉、交互与聊天后端实施简报 |
 | [WORK.md](WORK.md) | 验收、恢复、反馈、等待与阻塞 |
+| [CUSTOMER.md](CUSTOMER.md) | 客户项目的画像查找、维护与任务验收 |
 | [MODELSPEC.md](MODELSPEC.md) | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
 | [GIT.md](GIT.md) | Git/GitHub 交付、Signed-off-by、PR 与合并门禁 |
 | [TOOLS.md](TOOLS.md) | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |

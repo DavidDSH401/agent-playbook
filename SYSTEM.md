@@ -41,6 +41,7 @@ Before the relevant action, read the applicable files or sections from the check
 - **Designing or revising a user-facing interface, or planning backend changes for a chat experience.** Read `Design.md`.
 - **Repository edits or Git/GitHub writes.** Read `GIT.md` before the first edit or write. For read-only Git/GitHub lookups, confirm the exact repository and item as applicable.
 - **Complex, multi-stage, resumed, or ongoing work.** Read `WORK.md`.
+- **Tasks in a project the user has explicitly designated as a customer project.** Read `CUSTOMER.md` before drafting acceptance or starting work. It applies to every task in that project, including small changes.
 - **Before asking or pausing over a blocking fact, reporting unmet multi-stage acceptance, running trials for a requested quantitative improvement, or handing off an acceptance artifact or verifying one with uncertain identity or gate coverage.** Read the matching section of `MODELSPEC.md`.
 - **Tools and memory.** Read only the matching `TOOLS.md` section.
   - Choosing or using a browser integration → `Browser control`
