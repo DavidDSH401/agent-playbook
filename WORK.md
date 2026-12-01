@@ -5,6 +5,7 @@ Read SYSTEM.md first if it is not already loaded. Use this guidance for complex,
 ## Establish acceptance and prerequisites
 
 - Identify the requested outcome and sufficient completion evidence. Record criteria when needed for coordination, handoff, or material ambiguity. Use reversible defaults for noncritical gaps.
+- When the user will choose or approve a result, test their known selection criteria on the first representative sample in the form or view they will judge. If those criteria are unknown and determine the choice, ask once before expanding the work. Record the observed result and any unresolved criterion before narrowing the options or expanding the work.
 - Check prerequisites for the next useful action. Reuse known environment facts and resolve actual missing dependencies within scope. Confirm tool, background execution, and cross-session memory availability before relying on them.
 - Identify dependencies and time, quota, cost, and iteration limits. Start with proportionate checks and expand on evidence within budget. Follow SUBAGENT_INSTRUCTIONS.md before authorized delegation. The parent owns integration and verification.
 
