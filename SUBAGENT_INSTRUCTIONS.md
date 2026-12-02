@@ -29,12 +29,13 @@ Use configured pricing or authoritative provider data. Qualify unknown prices an
 - Before dispatch, follow [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) for the role prompts and shared record used to resolve questions, objections, and decisions.
 - Define coverage slices and cross-slice checks before dispatch. For comparisons, fix common requirements and evaluation criteria before results and preserve independent outputs. Bind verification or measurement to the target revision and method. Report coverage gaps.
 - Parallelize only independent tasks. The parent integrates evidence, resolves disagreements, and verifies the integrated result against requirements. If children are unavailable, separate execution from self-review and report the method.
+- At dispatch, submit the brief and required worker configuration through the interface that starts work. Use a matching task or run receipt to distinguish queued, running, and completed work. If dispatch is unclear, apply SYSTEM.md's action recovery rule before retrying.
+- Retain task IDs separately from child thread IDs. Follow returned next actions and runtime completion, waiting, cancellation, and retry controls. Use required notifications without polling.
 
 ## Verify, recover, and report
 
 - Verify the executed provider, model, and options against the selection when exposed. A mismatch leaves the explicit requirement unmet. Report mismatches and unexposed settings. Labels or separate runs alone cannot establish distinct providers or model families.
 - Match each required assignment to an actual dispatch and inspect what that worker returned. For a required review, check which artifact or revision the reviewer examined, what they checked, and their findings or reasoned conclusion. Mark the assignment unverified if the dispatch, required worker identity, or substantive output cannot be confirmed.
-- Retain task IDs separately from child thread IDs. Follow returned next actions and runtime completion, waiting, cancellation, and retry controls. Use required notifications without polling. Check uncertain launches before retrying.
 - For unavailable explicit targets, inspect the catalog and error. Ask for an alternative only when it changes the requirement and continue independent work. For open choices, use supported equivalents and explain material substitutions.
 - Diagnose authentication, quota, context, tool, and execution failures before blaming model quality. Respect denials and explicit selections. Retry only with a useful change. Reuse findings, narrow unresolved work, and increase supported effort or model capability within authorization and budget if needed. Stop at limits or concrete blockers and cancel unnecessary work.
 - Report findings and label provider, model, and options as execution metadata. Follow SYSTEM.md for attribution.
