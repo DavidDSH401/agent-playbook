@@ -4,7 +4,8 @@ Read SYSTEM.md first if it is not already loaded. Read the relevant section befo
 
 ## Browser control
 
-- **Automation scope.** Perform browser control only inside the tab group the user designates for automation, without disturbing the user's normal browser use. Do not select, activate, move, close, or navigate tabs outside that group, and leave the active tab and window focus unchanged.
+- **User-shared browser.** Use only the tab group the user designates for automation. Leave other tabs, the user's active tab, and window focus untouched.
+- **Task-exclusive browser.** In a dedicated preview or `iab` session, operate only the tab opened for or explicitly bound to this task. A tab group is optional. Leave other tasks' tabs alone and follow the runtime's tab lifecycle rules.
 
 1. Follow the active runtime's browser routing. Choose an available integration that can reach the requested browser, profile, and tab. Where OpenAI's browser integrations apply, use `cua_repl` in Codex to resolve a supplied tab reference or discover built-in Chromium (`iab`) and Chrome's `extension` connection. For a new task either can handle, prefer built-in Chromium.
 2. If the applicable integrations cannot perform the task, report the limitation and use the registered `chrome-devtools` MCP when the runtime permits it and it can reach the requested browser and tab. Select the existing target tab when available. Report the blocker if no permitted connection works. Use the command below only for Codex MCP setup within the authorized task.

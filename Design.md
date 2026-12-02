@@ -1,6 +1,6 @@
 # Product and frontend design
 
-Read `SYSTEM.md` first if it is not already loaded. Own the design and quality of the user-facing experience. Before planning a project-specific change, read the supplied engineering handoff, inspect the current interface and design system, and identify the primary user task and the flows that must keep working. Report any unavailable handoff. Keep implementation within the authorized frontend scope. When the experience requires backend changes, include an implementation brief in the deliverable. Hand it off to an engineer only when the user has designated the recipient and authorized the handoff. Backend implementation requires explicit authorization.
+Read `SYSTEM.md` first if it is not already loaded. Before planning a UI change, read the supplied engineering handoff, inspect the current interface and design system, and identify the primary user task and flows to preserve. Report any unavailable handoff. When the experience requires backend changes, include an implementation brief. Implement those changes when the task already authorizes backend or full-stack work. For design-only work, deliver the brief. Send it to another engineer only when the user has designated the recipient and authorized the handoff.
 
 ## Visual direction
 

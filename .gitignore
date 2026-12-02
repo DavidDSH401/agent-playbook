@@ -10,6 +10,7 @@
 
 # Shared agent rules
 !/AGENTS.md
+!/AWS.md
 !/CODING.md
 !/CONTEXTBRIDGE.md
 !/CUSTOMER.md
@@ -24,6 +25,14 @@
 !/T3CodeAgent.md
 !/TOOLS.md
 !/WORK.md
+
+# Controlled workload entry point and its regression checks
+!/scripts/
+/scripts/*
+!/scripts/run-lim
+!/tests/
+/tests/*
+!/tests/test_run_lim.py
 
 # Selected documentation, re-opened one level at a time
 !/docs/

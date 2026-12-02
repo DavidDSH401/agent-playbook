@@ -6,8 +6,8 @@ Read SYSTEM.md first if it is not already loaded. Apply this guide to already-au
 
 Before selecting a provider, route, or history inheritance, verify the destination may receive the data. Share only necessary task material. Inherit full history only when needed and appropriate for the destination.
 
-1. Honor explicit provider, model, effort, service tier, speed, budget, and assignment through related follow-ups until changed or out of scope.
-2. Follow compatible project and skill requirements.
+1. Honor the user's explicit provider, model, effort, service tier, speed, budget, route, and assignment, including a named participant. Keep those requirements scoped to the work they cover through related follow-ups until changed or out of scope.
+2. Follow compatible project and skill requirements. Apply their defaults only to unset fields compatible with the chosen provider, model, and options.
 3. For open choices, weigh ambiguity, dependencies, context, tools, failure impact, and input/output volume. Minimize expected total cost subject to acceptance, counting context, retries, parent rework, and latency alongside token price.
 4. Inherit suitable settings or use inheritance when overrides are unavailable. Clear unintended premium priority, fast mode, or excessive effort when supported.
 
@@ -23,7 +23,7 @@ Use configured pricing or authoritative provider data. Qualify unknown prices an
 
 ## Route and brief the task
 
-- Use a route supporting the required provider, model, settings, execution, and isolation. In T3 Code, cross-provider, explicit `delegate_task`, background, and orchestrator-managed checkout requests use `delegate_task` with `target.options`. Same-provider children may use native tools when supported with the required configuration, except for handoffs governed by [T3CodeAgent.md](T3CodeAgent.md). Inherited options alone do not force T3 routing. Elsewhere use documented fields and inheritance. Report unsupported explicit requirements.
+- Use a route supporting the required participant, provider, model, settings, execution, and isolation. In T3 Code, cross-provider, explicit `delegate_task`, background, and orchestrator-managed checkout requests use `delegate_task` with `target.options`. Same-provider children may use native tools when the runtime supports the required configuration. Inherited options alone do not force T3 routing. Apply the default responsibilities in [T3CodeAgent.md](T3CodeAgent.md) where compatible with the requested assignment and runtime rules. Elsewhere use documented fields and inheritance. Report unsupported explicit requirements.
 - Brief each child on goal, inputs, evidence, scope, file ownership, deliverable, acceptance, and constraints. Supply needed context and account for tool differences. For shared writes, identify concurrent work, preserve others' changes, and assign nonoverlapping ownership or coordinate dependencies.
 - For parallel repository changes, include each starting revision, the target repository and branch, and the parent responsible for integration in the briefs. Before integrating, that parent confirms the destination and reconciles changes since the recorded revisions.
 - Before dispatch, follow [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) for the role prompts and shared record used to resolve questions, objections, and decisions.
