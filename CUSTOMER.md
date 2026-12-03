@@ -4,11 +4,10 @@ Read SYSTEM.md first if it is not already loaded. This file owns the customer-pr
 
 ## When this applies
 
-- The user declares the current project a customer project, for example “这是客户的项目” or “这个项目是给客户做的”, or uses an equally explicit designation.
+- An explicit user declaration such as “这是客户的项目” or “这个项目是给客户做的” establishes the designation. A profile pointer or task record can lead to an earlier declaration. Verify its source, project/subproject scope, and latest active or withdrawn state.
 - The declaration applies to every task in that project, including small changes, until the user withdraws it or the work moves to another project.
 - When the declaration is made, record it in an authorized task record or profile if the task permits the write: project/subproject scope, declarer, date, source, and active/withdrawn state. Keep live records in authorized task storage and out of commits by default.
-- When resuming work, verify the project identity and the original declaration from those records. Do not require the user to repeat the declaration each session. If the record is missing or unreadable, ask once to confirm the project identity and declaration; do not assume an ordinary project or a customer project until confirmed.
-- Skip the profile lookup for examples, discussion of this rule, negated statements, and ordinary projects.
+- Reuse a verified active declaration across sessions. If a known declaration or its scope cannot be verified from its record, ask once and continue independent work. A candidate profile, example, template, discussion, or negation does not establish a declaration. A withdrawal ends it for that scope. In these cases skip customer acceptance unless a subsequent active declaration applies.
 
 ## Locate the profile
 

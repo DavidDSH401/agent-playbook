@@ -1,0 +1,383 @@
+#!/usr/bin/python3
+"""Run a direct, CPU-only Linux workload with the playbook's default budgets."""
+
+import argparse
+from contextlib import contextmanager
+import fcntl
+import os
+from pathlib import Path
+import select
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+
+UNIT = "myworkflow-heavy.scope"
+STATE = Path("/var/tmp/myworkflow-heavy")
+CGROUP = Path("/sys/fs/cgroup")
+HWMON = Path("/sys/class/hwmon")
+CPU = Path("/sys/devices/system/cpu")
+GIB = 1024**3
+STEP = 64 * 1024**2
+INTERVAL = 2
+CANCEL_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+THREAD_POOLS = (
+    "OMP_NUM_THREADS", "OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+    "BLIS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS",
+    "RAYON_NUM_THREADS", "CARGO_BUILD_JOBS", "GOMAXPROCS", "UV_THREADPOOL_SIZE",
+)
+GPU_SELECTORS = ("CUDA_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")
+
+
+class Deferred(RuntimeError):
+    """A guard could not permit the workload to start or continue."""
+
+
+class Cancelled(Exception):
+    def __init__(self, sig):
+        self.sig = sig
+
+
+def cancel(sig, _frame):
+    raise Cancelled(sig)
+
+
+def diagnostic(message):
+    # Keep cleanup independent of an unresponsive log consumer.
+    try:
+        _, writable, _ = select.select([], [2], [], 0)
+        if writable:
+            os.write(2, f"run-lim: {message}\n".encode(errors="backslashreplace")[:512])
+    except (Cancelled, OSError):
+        pass
+
+
+@contextmanager
+def closing_fd(fd):
+    try:
+        yield fd
+    except BaseException:
+        try:
+            os.close(fd)
+        except (Cancelled, OSError) as error:
+            diagnostic(f"could not close descriptor {fd}: {error}")
+        raise
+    else:
+        os.close(fd)
+
+
+def read(path):
+    return path.read_text(encoding="ascii").strip()
+
+
+def quota_percent():
+    return min(200, 25 * len(os.sched_getaffinity(0)))
+
+
+def budgets(total, available):
+    reserve = max(2 * GIB, (total + 4) // 5)
+    limit = min(6 * GIB, available // 2, available - reserve)
+    return reserve, limit // STEP * STEP
+
+
+def memory_budget():
+    values = {}
+    for key, value in (line.split(":", 1) for line in read(Path("/proc/meminfo")).splitlines()):
+        if key in ("MemTotal", "MemAvailable"):
+            amount, unit = value.split()
+            if unit != "kB":
+                raise Deferred("unrecognized host memory units")
+            values[key] = int(amount) * 1024
+    total, available = values["MemTotal"], values["MemAvailable"]
+    if not 0 < available <= total:
+        raise Deferred("invalid host memory readings")
+    return available, *budgets(total, available)
+
+
+def host_resources():
+    available, reserve, cap = memory_budget()
+    if available <= reserve:
+        raise Deferred("host memory reached its reserve")
+    for resource, threshold in (("cpu", 10), ("memory", 5)):
+        lines = read(Path("/proc/pressure") / resource).splitlines()
+        some = next(line for line in lines if line.startswith("some "))
+        avg10 = float(dict(field.split("=") for field in some.split()[1:])["avg10"])
+        if not 0 <= avg10 < threshold:
+            raise Deferred(f"host {resource} pressure is too high ({avg10:g}% over 10 seconds)")
+    counters = dict(line.split() for line in read(Path("/proc/vmstat")).splitlines())
+    return cap, (int(counters["pswpin"]), int(counters["pswpout"]))
+
+
+def thermal_sample():
+    temperatures = {}
+    for name in sorted(HWMON.glob("hwmon*/name")):
+        driver = read(name)
+        if driver not in ("coretemp", "k10temp"):
+            continue
+        labels = {path: read(path) for path in name.parent.glob("temp*_label")}
+        if driver == "coretemp":
+            packages = [path for path, label in labels.items() if label.startswith("Package id ")]
+        else:
+            package_label = "Tdie" if "Tdie" in labels.values() else "Tctl"
+            packages = [path for path, label in labels.items() if label == package_label]
+        if not packages:
+            raise Deferred(f"cannot identify a package sensor for {driver}")
+        for path in packages:
+            temperature = int(read(path.with_name(path.name.removesuffix("_label") + "_input")))
+            if not -40000 <= temperature <= 150000:
+                raise Deferred(f"invalid package temperature for {driver}")
+            temperatures[path] = temperature
+    if not temperatures:
+        raise Deferred("Intel coretemp or AMD k10temp package readings are unavailable")
+    counters = {
+        path: int(read(path)) for path in CPU.glob("cpu[0-9]*/thermal_throttle/*throttle_count")
+    }
+    return temperatures, counters
+
+
+def check_thermal(limit, baseline):
+    readings, counters = thermal_sample()
+    temperature = max(readings.values())
+    if temperature >= limit:
+        raise Deferred(f"CPU package is {temperature / 1000:g}°C (limit {limit / 1000:g}°C)")
+    packages = frozenset(readings)
+    if baseline is not None:
+        previous_packages, previous_counters = baseline
+        if packages != previous_packages:
+            raise Deferred("CPU package sensor set changed or lost continuity")
+        if counters != previous_counters:
+            raise Deferred("CPU throttle counters changed or lost continuity")
+    return packages, counters
+
+
+@contextmanager
+def host_slot():
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(STATE, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    with closing_fd(fd):
+        info = os.fstat(fd)
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise Deferred(f"{STATE} is reserved for another account or has unsafe permissions")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise Deferred("another heavy job owns the host slot") from error
+        yield fd
+
+
+def arm_cooldown(fd):
+    # A missing idle marker requires cooldown. Persist that state before admitting workers.
+    try:
+        info = os.stat("idle", dir_fd=fd, follow_symlinks=False)
+    except FileNotFoundError:
+        clean = False
+    else:
+        clean = stat.S_ISREG(info.st_mode) and info.st_size == 0 and info.st_uid == os.geteuid()
+        os.unlink("idle", dir_fd=fd)
+    os.fsync(fd)
+    return not clean
+
+
+def mark_idle(fd):
+    marker = os.open("idle", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=fd)
+    try:
+        os.fsync(marker)
+    finally:
+        os.close(marker)
+    os.fsync(fd)
+
+
+def verify_slot(fd):
+    if not os.path.samestat(STATE.lstat(), os.fstat(fd)):
+        raise Deferred("persistent host slot changed during admission or execution")
+
+
+def qualify_start(cooldown):
+    limit = 80000 if cooldown else 85000
+    samples = 6 if cooldown else 2
+    baseline = check_thermal(limit, None)
+    for _ in range(samples - 2):
+        time.sleep(INTERVAL)
+        baseline = check_thermal(limit, baseline)
+    _, previous_swap = host_resources()
+    time.sleep(INTERVAL)
+    baseline = check_thermal(limit, baseline)
+    cap, swap = host_resources()
+    if cap < STEP:
+        raise Deferred("insufficient available memory for a job budget")
+    if swap != previous_swap:
+        raise Deferred("host is actively swapping")
+    return baseline, swap, cap
+
+
+def verify_scope(quota, cap):
+    row = read(Path("/proc/self/cgroup"))
+    if not row.startswith("0::/"):
+        raise Deferred("a unified cgroup v2 hierarchy is required")
+    scope = CGROUP / row.removeprefix("0::/")
+    if scope.name != UNIT or os.getpriority(os.PRIO_PROCESS, 0) < 10:
+        raise Deferred("the fixed systemd scope and low priority are required")
+    if not 0 < quota <= quota_percent() or not STEP <= cap <= 6 * GIB:
+        raise Deferred("invalid scope budget")
+    expected = {"cpu.max": f"{quota * 1000} 100000", "cpu.weight": "25",
+                "memory.max": str(cap), "memory.swap.max": "0"}
+    for setting, value in expected.items():
+        if read(scope / setting) != value:
+            raise Deferred(f"unexpected effective {setting} in {UNIT}")
+    return scope
+
+
+def worker_command(command):
+    return ["/usr/bin/bwrap", "--unshare-user", "--unshare-pid", "--disable-userns",
+            "--die-with-parent", "--cap-drop", "ALL",
+            "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--ro-bind", "/sys", "/sys",
+            "--tmpfs", str(STATE), "--chdir", os.getcwd(), "--", *command]
+
+
+def sample_host(limit, baseline, quota, state_fd):
+    check_thermal(limit, baseline)
+    verify_slot(state_fd)
+    resources = host_resources()
+    if quota > quota_percent():
+        raise Deferred("the workload's available CPU set shrank")
+    return resources
+
+
+def monitor(worker, baseline, swap, quota, state_fd):
+    swap_intervals = 0
+    while True:
+        _, current_swap = sample_host(90000, baseline, quota, state_fd)
+        swap_intervals = swap_intervals + 1 if current_swap != swap else 0
+        if swap_intervals >= 3:
+            raise Deferred("host swapping continued for three samples")
+        swap = current_swap
+        if worker.returncode is not None:
+            return worker.returncode
+        try:
+            worker.wait(timeout=INTERVAL)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def scope_empty_except_monitor(scope):
+    return read(scope / "cgroup.procs").split() == [str(os.getpid())] and not any(
+        path.is_dir() for path in scope.iterdir()
+    )
+
+
+@contextmanager
+def ignore_cancellation_signals():
+    # Block delivery while changing the handlers so no signal sees a partial transition.
+    previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, CANCEL_SIGNALS)
+    previous_handlers = {}
+    try:
+        for sig in CANCEL_SIGNALS:
+            previous_handlers[sig] = signal.signal(sig, signal.SIG_IGN)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, CANCEL_SIGNALS)
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_BLOCK, CANCEL_SIGNALS)
+        try:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+
+
+def stop(scope, kill_fd, worker, reason):
+    with ignore_cancellation_signals():
+        try:
+            if worker is not None:
+                if worker.poll() is None:
+                    worker.kill()
+                worker.wait(timeout=1)
+            # Popen can create a child before returning a worker handle.
+            empty = scope_empty_except_monitor(scope)
+        except (Cancelled, OSError, subprocess.TimeoutExpired):
+            empty = False
+        diagnostic(f"stopping workload: {reason}")
+        if empty:
+            return
+        # This atomic cgroup kill also terminates the monitor and leaves cooldown armed.
+        if os.write(kill_fd, b"1") != 1:
+            raise Deferred("could not kill the workload cgroup")
+
+
+def run_workload_in_scope(quota, cap, command):
+    for sig in CANCEL_SIGNALS:
+        signal.signal(sig, cancel)
+    scope = verify_scope(quota, cap)
+    kill_fd = os.open(scope / "cgroup.kill", os.O_WRONLY)
+    with closing_fd(kill_fd):
+        with host_slot() as fd:
+            cooldown = arm_cooldown(fd)
+            if cooldown:
+                print("run-lim: qualifying 10 seconds of host cooldown", file=sys.stderr, flush=True)
+            baseline, swap, available_cap = qualify_start(cooldown)
+            effective_cap = min(cap, available_cap)
+            if effective_cap < cap:
+                subprocess.run(["/usr/bin/systemctl", "--user", "--runtime", "set-property", UNIT,
+                                f"MemoryMax={effective_cap}"], check=True, timeout=INTERVAL)
+                verify_scope(quota, effective_cap)
+            current_cap, current_swap = sample_host(80000 if cooldown else 85000, baseline, quota, fd)
+            if current_cap < effective_cap or current_swap != swap:
+                raise Deferred("host memory or swapping changed during final admission")
+            env = dict(os.environ, **dict.fromkeys(THREAD_POOLS, "1"), **dict.fromkeys(GPU_SELECTORS, ""))
+            worker = None
+            try:
+                worker = subprocess.Popen(worker_command(command), env=env, start_new_session=True,
+                                          stdin=subprocess.DEVNULL)
+                code = monitor(worker, baseline, swap, quota, fd)
+                if not scope_empty_except_monitor(scope):
+                    raise Deferred("processes remained in the scope after the command exited")
+            except Exception as error:
+                reason = f"signal {error.sig}" if isinstance(error, Cancelled) else str(error)
+                try:
+                    stop(scope, kill_fd, worker, reason)
+                except Exception as cleanup_error:
+                    diagnostic(f"workload cleanup failed: {cleanup_error}")
+                raise
+            mark_idle(fd)
+            return code if code >= 0 else 128 - code
+
+
+def main(args):
+    if args[:1] == ["--_scope"]:
+        return run_workload_in_scope(int(args[1]), int(args[2]), args[3:])
+    parser = argparse.ArgumentParser(usage="%(prog)s --single-worker -- COMMAND [ARG ...]")
+    parser.add_argument("--single-worker", action="store_true", help="confirm the command uses one worker")
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    parsed = parser.parse_args(args)
+    if not parsed.single_worker or len(parsed.command) < 2 or parsed.command[0] != "--":
+        parser.error("use --single-worker -- followed by a direct command configured for one worker")
+    if os.geteuid() == 0:
+        raise Deferred("the launcher requires an ordinary Linux workstation account")
+    container = subprocess.run(["/usr/bin/systemd-detect-virt", "--quiet", "--container"], check=False)
+    if container.returncode != 1:
+        raise Deferred("run this launcher directly on the workstation with a user systemd manager")
+    for name in ("bwrap", "nice"):
+        if not os.access(f"/usr/bin/{name}", os.X_OK):
+            raise Deferred(f"/usr/bin/{name} is required")
+    cap, _ = host_resources()
+    if cap < STEP:
+        raise Deferred("insufficient available memory for a job budget")
+    quota = quota_percent()
+    run = "/usr/bin/systemd-run"
+    os.execv(run, [run, "--user", "--scope", f"--unit={UNIT}", "--collect", "--expand-environment=no",
+                  "-p", "CPUWeight=25", "-p", f"CPUQuota={quota}%", "-p", f"MemoryMax={cap}",
+                  "-p", "MemorySwapMax=0", "-p", "TimeoutStopSec=3s", "--", "/usr/bin/nice", "-n", "10",
+                  sys.executable, str(Path(__file__).resolve()), "--_scope", str(quota), str(cap),
+                  *parsed.command[1:]])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Cancelled as exc:
+        sys.exit(128 + exc.sig)
+    except (IndexError, KeyError, OSError, RuntimeError, StopIteration, subprocess.SubprocessError,
+            ValueError) as exc:
+        print(f"run-lim: {exc}", file=sys.stderr)
+        sys.exit(1)
