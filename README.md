@@ -4,63 +4,52 @@
 
 ## 入口与分类
 
-先读 [SYSTEM.md](SYSTEM.md)（已在上下文则复用），再按其中的触发条件选读文件或小节。专项文件被直接点名时也从这里进入。普通 Markdown 指针可用常规文件读取。
+先读 [SYSTEM.md](SYSTEM.md)（已在上下文则复用），再按其中的触发条件选读专项文件或小节。专项文件被直接点名时也从这里进入。普通 Markdown 指针可用常规文件读取。
 
-| 文件 | 职责 |
-| --- | --- |
-| [SYSTEM.md](SYSTEM.md) | 沟通、范围与授权、数据保护、证据与汇报、署名、按需加载 |
-| [PERFORMANCE.md](PERFORMANCE.md) | 重型任务的资源预算、热保护及退出条件 |
-| [AWS.md](AWS.md) | 本项目使用 AWS 新体验时的 Region、服务限制、技能入口与帮助等级 |
-| [CODING.md](CODING.md) | 编码、实跑验证、可运行行为变更的代码审查与评分 |
-| [Design.md](Design.md) | 前端视觉、交互与聊天后端实施简报 |
-| [WORK.md](WORK.md) | 验收、恢复、反馈、等待与阻塞 |
-| [CUSTOMER.md](CUSTOMER.md) | 客户项目的画像查找、维护与任务验收 |
-| [MODELSPEC.md](MODELSPEC.md) | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
-| [GIT.md](GIT.md) | Git/GitHub 交付、Signed-off-by、PR 与合并门禁 |
-| [TOOLS.md](TOOLS.md) | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
-| [T3CodeAgent.md](T3CodeAgent.md) | T3 Code 顶层实质任务的前台交接、Astra 编排与技术验收、worker 模型选择 |
-| [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | 模型与参数选择、成本、路由、任务简报、执行校验 |
-| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | 委派任务记录、提问与答复 |
-| [PRINCIPLES.md](PRINCIPLES.md) | 专项判断原则 |
+| 文件 | 触发方式 | 职责 |
+| --- | --- | --- |
+| [SYSTEM.md](SYSTEM.md) | 用户级入口直接加载 | 沟通、范围与授权、数据保护、证据与汇报、署名、按需加载 |
+| [PERFORMANCE.md](PERFORMANCE.md) | `SYSTEM.md` 按条件加载 | 重型任务的资源预算、热保护及退出条件 |
+| [CODING.md](CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、可运行行为变更的代码审查与评分 |
+| [Design.md](Design.md) | `SYSTEM.md` 按条件加载 | 前端视觉、企业数据界面、聊天交互与聊天后端实施简报 |
+| [WORK.md](WORK.md) | `SYSTEM.md` 按条件加载 | 复杂与持续任务的验收、恢复、反馈、等待与阻塞 |
+| [CUSTOMER.md](CUSTOMER.md) | `SYSTEM.md` 按条件加载 | 客户项目的画像查找、维护与任务验收 |
+| [MODELSPEC.md](MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
+| [GIT.md](GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、Signed-off-by、PR 与合并门禁 |
+| [TOOLS.md](TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
+| [T3CodeAgent.md](T3CodeAgent.md) | `SYSTEM.md` 按条件加载 | T3 Code 顶层实质任务的前台交接、Astra 编排与技术验收、受运行时目录约束的默认模型路由 |
+| [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | `SYSTEM.md` 按条件加载 | 子 agent 模型与参数选择、成本、路由、任务简报、执行校验 |
+| [PRINCIPLES.md](PRINCIPLES.md) | `SYSTEM.md` 按条件加载 | 专项判断原则 |
+| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | 二级加载（由 [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) / [T3CodeAgent.md](T3CodeAgent.md) 引入） | 委派任务的共享记录、提问与答复 |
+| [AWS.md](AWS.md) | 本仓库 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 | AWS 技能检索入口，以及适用于 AWS 新体验的 Region、服务限制与帮助等级 |
 
-## 版本管理
+仓库内其余受跟踪文件：
 
-本目录由 Git 独立管理。远端、可见性和默认分支以当前检出的实际配置为准，可用 `git remote -v` 和 `git remote show <远端名>` 核对。
+- **仓库级协作与项目说明**：[AGENTS.md](AGENTS.md) 及 `docs/agents/`（[domain.md](docs/agents/domain.md)、[issue-tracker.md](docs/agents/issue-tracker.md)、[triage-labels.md](docs/agents/triage-labels.md)）。
+- **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)；平台前提与调用方式见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
 
-版本内容包含共享规范及其目录说明。各宿主的用户级入口通过引用读取本目录。本机授权记录 `AUTHORIZATION.local.md`、凭据、会话记录和本地缓存均应留在本机。`.gitignore` 默认排除未选中的路径，提交前仍需检查实际内容。
+## 快速接入
 
-后续变更按 [GIT.md](GIT.md) 交付。
+每个 profile 只加载一次本检出中的共享规则；不同 profile 可以复用同一个用户级入口。
 
-## 安装前选择常驻授权
+### 1. 克隆仓库
 
-默认不开启任何服务的常驻授权。你可以按服务选择下列权限。开启后，agent 可在当前任务范围内执行所列操作，无需逐项确认，并仍须遵守当前任务限制、运行时审批和服务权限。
+将本仓库克隆到你控制且长期可访问的本地目录，下文记为 `<检出根目录>`。
 
-| 选择项 | 授权范围 |
-| --- | --- |
-| `github-v1` | GitHub 完整开发交付，包括提交、推送、创建、更新、审查和合并 PR，以及管理议题、项目、分支、标签、Actions、发布、仓库设置和权限。也包括任务所需的直接推送、强制推送及删除分支、标签和发布。删除仓库始终需要你直接指明要删除的仓库。 |
-| `linear-v1` | 管理 Linear，包括创建、编辑、移动、归档、删除、批量整理、状态同步，以及更改共享和权限设置。 |
-| `notion-v1` | 管理 Notion，包括创建、编辑、移动、归档、删除、批量整理、状态同步，以及更改共享和权限设置。 |
+### 2. 配置客户端用户级入口
 
-未选中的服务仍可按当前请求授权操作。例如，请求开 PR 即可执行所需的分支推送。代码实现后的发布、合并和仓库管理须由当前请求涵盖。会丢弃用户本地改动的操作始终需要明确授权。
+找到当前客户端与实际 profile 加载的用户级入口，把 `<检出根目录>` 替换为实际绝对路径。具体位置以当前客户端版本和 profile 配置为准，常见入口包括：
 
-## 安装与验证
-
-将仓库克隆到你控制且长期可访问的目录。如果选择了常驻授权，由你在该检出根目录创建 `AUTHORIZATION.local.md`，每行写入一个上表中选定的标识。使用仅你可写的普通文件，例如在 Unix 上设置权限为 `600`。确认 `git check-ignore -- AUTHORIZATION.local.md` 输出文件名且 `git ls-files -- AUTHORIZATION.local.md` 无输出。省略该文件即可使用默认设置。取消授权时删除对应行，更新后用新会话核对。
-
-找到当前客户端和 profile 实际加载的用户级入口，按下节示例加入一块引用。把 `<检出根目录>` 替换为实际绝对路径。常见入口如下。
-
-- Codex：`$CODEX_HOME/AGENTS.md`，未设置 `CODEX_HOME` 时通常为 `$HOME/.codex/AGENTS.md`
+- Codex：`$CODEX_HOME/AGENTS.md`（未设置 `CODEX_HOME` 时通常为 `$HOME/.codex/AGENTS.md`）
 - Claude Code：通常为 `$HOME/.claude/CLAUDE.md`
+- Antigravity / Gemini CLI：按当前版本与 profile 实际加载的用户级规则或 `GEMINI.md` 入口定位
 - dsh：按已安装版本的文档定位用户级入口
+- T3 Code：按其启用的底层 provider 对应的用户级入口配置；顶层任务路由与默认模型表见 [T3CodeAgent.md](T3CodeAgent.md)
 - JetBrains Air、Cindy 等前端：使用各自 profile 实际加载的用户级入口
 
-如果一个 profile 同时读取用户级 `GEMINI.md` 和自己的 `AGENTS.md`，先解析符号链接，确认哪些后端共用这些文件，再选一个有效入口。T3 Code 的角色与模型选择见 [T3CodeAgent.md](T3CodeAgent.md)。
+如果一个 profile 同时读取用户级 `GEMINI.md` 和自己的 `AGENTS.md`，先解析符号链接，确认哪些后端共用这些文件，再只选一个有效入口写入。
 
-## 推荐接入方式
-
-每个 profile 只加载一次本检出中的共享规则。不同 profile 可以复用同一个用户级入口。
-
-在客户端的用户级入口文件中加入受管块，标记名可自定，示例用 `myworkflow`：
+在选定的用户级入口中加入受管块（标记名可自定，示例用 `myworkflow`）：
 
 ```markdown
 <!-- myworkflow:start -->
@@ -70,30 +59,68 @@ Read `<检出根目录>/SYSTEM.md` in full before task actions unless it is alre
 <!-- myworkflow:end -->
 ```
 
-- 若使用原生导入，用其替换示例中的读取指令。Antigravity 使用 `@[Shared global rules](<检出根目录>/SYSTEM.md)`，Gemini CLI 按其版本使用 `@path`。另留一行普通文本 `Shared rules root: <检出根目录>`，使正文内联后仍能定位专项文件和本机授权记录。直接使用示例中的文字指针也可保留路径。
-- 受管块让更新可控：同步时只替换 `start` 与 `end` 之间的内容，入口中的其他规则不受影响。
-- 专项文件不写进入口。SYSTEM.md 只在触发条件成立时才读 PERFORMANCE、CODING、GIT 等，避免每个会话都付全量上下文成本。
-- 入口中原有的工具类规则放在受管块之外，按宿主自身的加载顺序排列，无需重复。
+接入要点：
 
-更新与验证：
+- **原生导入**：若客户端支持原生导入，可用其替换示例中的读取指令（例如 Antigravity 使用 `@[Shared global rules](<检出根目录>/SYSTEM.md)`，Gemini CLI 按其版本使用 `@path`），并另留一行普通文本 `Shared rules root: <检出根目录>`，使正文内联后仍能定位专项文件和本机授权记录。直接使用示例中的文字指针也可保留路径。
+- **不把专项文件写进入口**：[SYSTEM.md](SYSTEM.md) 只在触发条件成立时才读 `PERFORMANCE.md`、`CODING.md`、`GIT.md` 等，避免每个会话都承担全量上下文成本。
+- **不覆盖既有规则**：受管块用于在模板或路径变化时只替换 `start` 与 `end` 之间的内容；入口中原有的工具类规则放在受管块之外，按宿主自身加载顺序排列。
+- **保留项目级条件指针**：业务仓库或本仓库的项目级入口只放项目自身规则，例如本仓库仅在 AWS 任务中引入 [AWS.md](AWS.md)。
+- **不建议拆分单文件复用**：专项规则通常依赖 [SYSTEM.md](SYSTEM.md)（例如 [GIT.md](GIT.md) 要求先加载 `SYSTEM.md` 并受其授权与范围规则约束）。仅截取部分文件时需一并保留其依赖并自行维护引用关系。
 
-- 用 `git pull` 更新本仓库，再按受管块同步入口；不要把规则正文复制到入口或业务仓库。
-- 首次接入或宿主刷新配置后，从另一个工作目录启动该 profile 的新会话。核对共享正文只加载一次、根目录仍可见，并做一次只读检查，确认能从该根读取专项文件、识别已选的常驻授权。
-- 项目级入口保留本项目的条件指针。例如本仓库仅在 AWS 任务中引入 [AWS.md](AWS.md)。
+### 3. 可选：启用常驻授权
 
-只取少量文件（例如仅用 [GIT.md](GIT.md) 的提交与 PR 规范）也能工作，但会失去条件加载，引用关系需自行维护，因此不作为推荐方式。
+默认不开启任何服务的常驻授权。未启用时，agent 仍可在当前明确请求覆盖的范围内操作（例如请求开 PR 即可推送对应分支；仅请求实现代码则不含发布、合并或仓库管理）。
+
+如需按服务启用常驻授权，开启后 agent 可在当前任务范围内执行对应操作而无需逐项确认，但仍须遵守当前任务限制、运行时审批与服务权限。启用前请核对高影响边界与 [SYSTEM.md](SYSTEM.md#scope-and-authorization) 中的完整权威定义：
+
+| 选择项 | 关键影响摘要（完整范围以 [SYSTEM.md](SYSTEM.md#scope-and-authorization) 为准） |
+| --- | --- |
+| `github-v1` | 覆盖任务范围内的提交、推送、PR 审查与合并、分支/标签/发布/Actions/仓库设置与权限管理，含任务所需的直接推送、强制推送与删除分支/标签/发布。**删除仓库**与**丢弃用户本地改动**始终需要单独明确授权。 |
+| `linear-v1` | 覆盖 Linear 的创建、编辑、移动、归档、删除、批量整理、状态同步及共享与权限设置。 |
+| `notion-v1` | 覆盖 Notion 的创建、编辑、移动、归档、删除、批量整理、状态同步及共享与权限设置。 |
+
+开启或调整步骤：
+
+1. 在**有效用户级入口所指向的 `SYSTEM.md` 同目录**创建 `AUTHORIZATION.local.md`，每行写一个选中的标识（如 `github-v1`）；省略该文件即保持全部关闭。
+2. 满足信任与权限边界：该文件必须位于你控制的检出目录，且为**当前用户所有、非符号链接的普通文件、对其他用户不可写**（例如在 Unix 上设为 `600`）。多检出并存时，仅生效于用户级入口选中的那份 `SYSTEM.md` 同目录（或你显式指定的可信来源）；项目级指针不能授予常驻授权。
+3. 核验未被 Git 追踪：`git check-ignore -- AUTHORIZATION.local.md` 应输出文件名，且 `git ls-files -- AUTHORIZATION.local.md` 无输出。
+4. 取消授权时删除对应行或删除该文件，并在新会话中复核。
+
+### 4. 接入验证
+
+首次接入、修改入口或宿主刷新配置后，从**另一个工作目录**启动该 profile 的新会话，执行只读检查：
+
+1. **核对单次加载**：若宿主展示了已加载的规则/上下文来源，先据此确认共享规则正文只加载了一次（模型自报不能单独证明加载次数）。
+2. **只读自检**：向新会话发起一次只读提问，要求其报告：当前生效的共享规则根目录路径、能否从该目录读取一个专项文件（如 `GIT.md`）、以及识别到的常驻授权状态是否与你本地选择一致。
+
+## 更新与迁移
+
+- **常规更新**：在 `<检出根目录>` 执行 `git pull` 即可更新被引用规则。只要检出路径、导入方式和受管块模板未变，**无需修改客户端入口**；不要把规则正文复制到入口或业务仓库。
+- **需要同步入口的情况**：仅当更换检出目录、切换文字指针/原生导入方式、或更新受管块模板时，手动替换各客户端入口中 `<!-- myworkflow:start -->` 与 `<!-- myworkflow:end -->` 之间的内容。
+- **从旧版入口迁移**（旧入口曾直接复制规则正文、存在多处重复导入，或准备迁移检出目录）：
+  1. 先备份待修改的用户级入口文件，并核对当前 profile 实际读取的所有入口及符号链接，避免同时从多处加载。
+  2. 移除入口中复制的规则正文与重复引用，改为单一受管块指针或原生导入（原生导入时保留 `Shared rules root: <检出根目录>`）。
+  3. 若更换了检出目录，将 `AUTHORIZATION.local.md` 迁移到新 `SYSTEM.md` 同目录并重新确认文件归属、非符号链接、权限及 `git check-ignore` / `git ls-files` 结果；清理或停用旧路径的入口指向，避免授权与规则错配。
+  4. 按「接入验证」在另一个工作目录开启新会话确认生效；若出现规则缺失或重复加载，先恢复备份入口再排查实际加载链。
+
+## 版本管理
+
+本目录由 Git 独立管理。远端、可见性和默认分支以当前检出的实际配置为准，可用 `git remote -v` 和 `git remote show <远端名>` 核对。
+
+- [.gitignore](.gitignore) 采用**默认全屏蔽、白名单放行（inverse selection）**策略：仅明确列出的受跟踪路径会进入 Git，本机授权记录 `AUTHORIZATION.local.md`、凭据、会话记录与本地缓存默认均被排除。新增需纳入版本管理的文件时，须显式加入 `.gitignore` 白名单；提交前仍需检查实际改动内容。
+- 后续变更按 [GIT.md](GIT.md) 交付。
 
 ## 外部工具推荐
 
-以下工具与本仓库规则配合使用，按需选装；本仓库不依赖其中任何一个。
+以下工具均为按需选装，本仓库不依赖其中任何一个。标有 [TOOLS.md](TOOLS.md) 链接的工具在本仓库中有配套使用规范，其余仅作互补参考。
 
 | 工具 | 用途 |
 | --- | --- |
-| [RTK](https://github.com/rtk-ai/rtk) | 过滤常见开发命令的输出，减少 agent 读取输出时消耗的 token。 |
+| [RTK](https://github.com/rtk-ai/rtk) | 过滤常见开发命令的输出，减少 agent 读取输出时消耗的 token（配套规范见 [TOOLS.md](TOOLS.md#rtk)）。 |
+| [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | 在本地持久化代码、文档和基础设施的关系图，支持通过 MCP 查询和按变更选择测试（配套规范见 [TOOLS.md](TOOLS.md#structural-code-exploration-and-graphify)）。 |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | 将代码、文档、SQL 模式、配置和 PDF 整理成可查询的知识图谱（配套规范见 [TOOLS.md](TOOLS.md#structural-code-exploration-and-graphify)）。 |
+| [Hindsight](https://github.com/vectorize-io/hindsight) | 让 agent 从过往任务中积累经验，供后续任务复用（配套规范见 [TOOLS.md](TOOLS.md#shared-hindsight-standard)）。 |
 | [context-mode](https://github.com/mksglu/context-mode) | 将大量工具输出保留在本地，供 agent 按需检索，节省上下文空间。 |
 | [Caveman](https://github.com/JuliusBrussee/caveman) | 缩短 agent 的回复并压缩工具输出，原始输出可恢复。 |
-| [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | 在本地持久化代码、文档和基础设施的关系图，支持通过 MCP 查询和按变更选择测试。 |
-| [Graphify](https://github.com/Graphify-Labs/graphify) | 将代码、文档、SQL 模式、配置和 PDF 整理成可查询的知识图谱。 |
-| [Hindsight](https://github.com/vectorize-io/hindsight) | 让 agent 从过往任务中积累经验，供后续任务复用。 |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | 为代码审查、调试和测试驱动开发等工程任务提供可复用的 agent 技能。 |
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 引导 agent 用足以解决问题的最小改动完成任务，减少过度设计。 |
