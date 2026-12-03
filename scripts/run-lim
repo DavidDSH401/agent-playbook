@@ -246,9 +246,11 @@ def scope_empty_except_monitor(scope):
 
 def stop(scope, kill_fd, worker, reason):
     try:
-        if worker.poll() is None:
-            worker.kill()
-        worker.wait(timeout=1)
+        if worker is not None:
+            if worker.poll() is None:
+                worker.kill()
+            worker.wait(timeout=1)
+        # Popen can create a child before returning a worker handle.
         empty = scope_empty_except_monitor(scope)
     except (OSError, subprocess.TimeoutExpired):
         empty = False
@@ -286,9 +288,10 @@ def run_workload_in_scope(quota, cap, command):
             if current_cap < effective_cap or current_swap != swap:
                 raise Deferred("host memory or swapping changed during final admission")
             env = dict(os.environ, **dict.fromkeys(THREAD_POOLS, "1"), **dict.fromkeys(GPU_SELECTORS, ""))
-            worker = subprocess.Popen(worker_command(command), env=env, start_new_session=True,
-                                      stdin=subprocess.DEVNULL)
+            worker = None
             try:
+                worker = subprocess.Popen(worker_command(command), env=env, start_new_session=True,
+                                          stdin=subprocess.DEVNULL)
                 code = monitor(worker, baseline, swap, quota, fd)
                 if not scope_empty_except_monitor(scope):
                     raise Deferred("processes remained in the scope after the command exited")

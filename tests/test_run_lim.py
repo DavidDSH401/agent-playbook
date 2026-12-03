@@ -188,6 +188,33 @@ class GuardTests(unittest.TestCase):
         self.assert_fd_closed(stop.call_args.args[1])
         self.assertFalse((self.path / "idle").exists())
 
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    def test_cancelled_worker_launch_kills_scope_residue(self, _qualify, _sample, _signal):
+        scope = self.fake_scope()
+        cancellation = run_lim.Cancelled(signal.SIGTERM)
+        self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+        stop = self.stack.enter_context(patch.object(run_lim, "stop", wraps=run_lim.stop))
+
+        def launch_worker(*_args, **_kwargs):
+            pid = os.getpid()
+            (scope / "cgroup.procs").write_text(f"{pid}\n{pid + 1}\n", encoding="ascii")
+            raise cancellation
+
+        self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", side_effect=launch_worker))
+        with run_lim.host_slot() as fd:
+            run_lim.mark_idle(fd)
+
+        with self.assertRaises(run_lim.Cancelled) as error:
+            run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
+
+        self.assertIs(error.exception, cancellation)
+        stop.assert_called_once_with(scope, ANY, None, f"signal {signal.SIGTERM}")
+        self.assertEqual((scope / "cgroup.kill").read_bytes(), b"1")
+        self.assert_fd_closed(stop.call_args.args[1])
+        self.assertFalse((self.path / "idle").exists())
+
     @patch.object(run_lim, "quota_percent", return_value=200)
     @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
     @patch.object(run_lim, "thermal_sample")
