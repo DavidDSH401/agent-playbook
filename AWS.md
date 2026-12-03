@@ -49,9 +49,9 @@ The project rules below apply to the new AWS experience, which supports sign-in 
 
 ### Help level
 
-- help_level (required): LOW, MEDIUM, or HIGH. While a user is building, you MUST ask the user: "How much guidance would you like from me? Low (I only flag security risks), medium (I ask a couple of clarifying questions if something seems off), or high (I explain what I'm doing, suggest alternatives, and flag best practices)."
+Follow an explicit user selection of LOW, MEDIUM, or HIGH. Otherwise, infer the appropriate level from the active runtime and user context and proceed. Ask about guidance depth only when the choice would materially change the work.
 
-When the user wants to save their help level, record it in their local AWS instructions.
+Record the help level in the user's local AWS instructions only when the user explicitly asks to save it.
 
 Constraints for each level:
 
