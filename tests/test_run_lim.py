@@ -1,11 +1,14 @@
 from contextlib import ExitStack
+import errno
 import importlib.machinery
 import importlib.util
+import os
 from pathlib import Path
+import signal
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 
 launcher = Path(__file__).resolve().parents[1] / "scripts" / "run-lim"
@@ -43,6 +46,12 @@ class GuardTests(unittest.TestCase):
         (scope / "cgroup.kill").touch()
         return scope
 
+    def assert_fd_closed(self, fd):
+        self.assertIsNotNone(fd)
+        with self.assertRaises(OSError) as error:
+            os.fstat(fd)
+        self.assertEqual(error.exception.errno, errno.EBADF)
+
     def test_host_lock_and_interrupted_cooldown(self):
         with run_lim.host_slot() as state_fd:
             self.assertTrue(run_lim.arm_cooldown(state_fd))
@@ -73,9 +82,119 @@ class GuardTests(unittest.TestCase):
         with self.assertRaisesRegex(run_lim.Deferred, "throttle counters changed"):
             run_lim.qualify_start(cooldown=True)
 
+    @patch.object(run_lim, "quota_percent", return_value=200)
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
     @patch.object(run_lim, "thermal_sample", return_value=({"package0": 79000}, {"cpu0": 1}))
-    def test_monitor_stops_if_a_package_sensor_disappears(self, _thermal):
-        worker = MagicMock()
+    def test_monitor_samples_before_wait_and_propagates_exit_code(self, thermal, resources, quota):
+        worker = MagicMock(returncode=None)
+        baseline = (frozenset({"package0"}), {"cpu0": 1})
+        with run_lim.host_slot() as fd, patch.object(run_lim, "verify_slot", wraps=run_lim.verify_slot) as slot:
+            checks = (thermal, resources, quota, slot)
+
+            def wait_for_worker(*, timeout):
+                self.assertEqual(timeout, 2)
+                self.assertEqual([check.call_count for check in checks], [worker.wait.call_count] * 4)
+                if worker.wait.call_count == 1:
+                    raise subprocess.TimeoutExpired("bwrap", timeout)
+                worker.returncode = 7
+                return 7
+
+            worker.wait.side_effect = wait_for_worker
+            self.assertEqual(run_lim.monitor(worker, baseline, (1, 1), 200, fd), 7)
+            self.assertEqual([check.call_count for check in checks], [3] * 4)
+
+    def test_scoped_workload_returns_zero_and_cleans_up_with_reduced_memory_cap(self):
+        scope = self.fake_scope()
+        cap = 2 * run_lim.GIB
+        verify_scope = self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+        configure_scope = self.stack.enter_context(patch.object(run_lim.subprocess, "run"))
+
+        self.assert_scoped_workload_exit(scope, cap, worker_code=0, expected_code=0)
+
+        configure_scope.assert_called_once_with(
+            ["/usr/bin/systemctl", "--user", "--runtime", "set-property", run_lim.UNIT,
+             f"MemoryMax={run_lim.GIB}"], check=True, timeout=run_lim.INTERVAL,
+        )
+        self.assertEqual([call.args for call in verify_scope.call_args_list], [(200, cap), (200, run_lim.GIB)])
+
+    def test_scoped_workload_returns_143_and_cleans_up_after_signal_exit(self):
+        scope = self.fake_scope()
+        self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+        self.assert_scoped_workload_exit(scope, run_lim.GIB, worker_code=-signal.SIGTERM, expected_code=143)
+
+    @patch.object(run_lim, "quota_percent", return_value=200)
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "thermal_sample", return_value=({"package0": 79000}, {"cpu0": 1}))
+    def assert_scoped_workload_exit(self, scope, cap, thermal, resources, quota, *, worker_code, expected_code):
+        (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
+        worker = MagicMock(returncode=None)
+        baseline = (frozenset({"package0"}), {"cpu0": 1})
+        real_open = os.open
+        kill_fd = None
+
+        def open_file(path, *args, **kwargs):
+            nonlocal kill_fd
+            fd = real_open(path, *args, **kwargs)
+            if path == scope / "cgroup.kill":
+                kill_fd = fd
+            return fd
+
+        def launch_worker(*_args, **_kwargs):
+            for check in (thermal, resources, quota, slot):
+                check.assert_called_once()
+            return worker
+
+        def wait_for_worker(*, timeout):
+            worker.returncode = worker_code
+            return worker.returncode
+
+        worker.wait.side_effect = wait_for_worker
+        self.stack.enter_context(patch.object(run_lim.os, "open", side_effect=open_file))
+        self.stack.enter_context(patch.object(run_lim.signal, "signal"))
+        self.stack.enter_context(patch.object(run_lim, "qualify_start", return_value=(baseline, (1, 1), run_lim.GIB)))
+        self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", side_effect=launch_worker))
+        slot = self.stack.enter_context(patch.object(run_lim, "verify_slot", wraps=run_lim.verify_slot))
+        empty = self.stack.enter_context(patch.object(
+            run_lim, "scope_empty_except_monitor", wraps=run_lim.scope_empty_except_monitor
+        ))
+        idle = self.stack.enter_context(patch.object(run_lim, "mark_idle", wraps=run_lim.mark_idle))
+
+        self.assertEqual(run_lim.run_workload_in_scope(200, cap, ["/usr/bin/true"]), expected_code)
+        empty.assert_called_once_with(scope)
+        idle.assert_called_once()
+        self.assertTrue((self.path / "idle").is_file())
+        self.assert_fd_closed(kill_fd)
+
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    def test_cancelled_workload_stops_and_closes_kill_descriptor(self, _qualify, _sample, _signal):
+        scope = self.fake_scope()
+        (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
+        cancellation = run_lim.Cancelled(signal.SIGTERM)
+        worker = MagicMock(returncode=None)
+        worker.poll.return_value = None
+        worker.wait.side_effect = [cancellation, 0]
+        self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+        self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", return_value=worker))
+        stop = self.stack.enter_context(patch.object(run_lim, "stop", wraps=run_lim.stop))
+
+        with self.assertRaises(run_lim.Cancelled) as error:
+            run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
+
+        self.assertIs(error.exception, cancellation)
+        stop.assert_called_once_with(scope, ANY, worker, f"signal {signal.SIGTERM}")
+        worker.kill.assert_called_once_with()
+        self.assert_fd_closed(stop.call_args.args[1])
+        self.assertFalse((self.path / "idle").exists())
+
+    @patch.object(run_lim, "quota_percent", return_value=200)
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "thermal_sample")
+    def test_monitor_stops_if_a_package_sensor_disappears(self, thermal, _resources, _quota):
+        stable = ({"package0": 79000, "package1": 79000}, {"cpu0": 1})
+        thermal.side_effect = [stable, stable, ({"package0": 79000}, {"cpu0": 1})]
+        worker = MagicMock(returncode=None)
         worker.poll.return_value = None
         worker.wait.side_effect = [subprocess.TimeoutExpired("bwrap", 2), 0]
         baseline = (frozenset({"package0", "package1"}), {"cpu0": 1})
@@ -85,7 +204,7 @@ class GuardTests(unittest.TestCase):
         self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", return_value=worker))
         self.stack.enter_context(patch.object(run_lim, "scope_empty_except_monitor", return_value=True))
         with self.assertRaisesRegex(run_lim.Deferred, "package sensor set changed"):
-            run_lim.inside(200, run_lim.GIB, ["/usr/bin/true"])
+            run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
         worker.kill.assert_called_once_with()
         self.assertFalse((self.path / "idle").exists())
 
@@ -95,9 +214,34 @@ class GuardTests(unittest.TestCase):
         scope = self.fake_scope()
         with patch.object(run_lim, "verify_scope", return_value=scope), patch.object(run_lim.signal, "signal"):
             with self.assertRaisesRegex(run_lim.Deferred, "thermal gate"):
-                run_lim.inside(200, run_lim.GIB, ["/usr/bin/true"])
+                run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
         launch.assert_not_called()
         self.assertFalse((self.path / "idle").exists())
+
+    def test_failed_final_memory_or_swap_check_never_launches(self):
+        scope = self.fake_scope()
+        cap, reduced_cap = 2 * run_lim.GIB, run_lim.GIB
+        swap = (1, 1)
+        for qualified_cap, final_cap, final_swap in (
+            (cap, cap - run_lim.STEP, swap),
+            (cap, cap, (1, 2)),
+            (reduced_cap, reduced_cap - run_lim.STEP, swap),
+        ):
+            with ExitStack() as stack:
+                stack.enter_context(self.subTest(qualified_cap=qualified_cap, final_cap=final_cap, final_swap=final_swap))
+                stack.enter_context(patch.object(run_lim.signal, "signal"))
+                stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+                stack.enter_context(patch.object(run_lim, "qualify_start", return_value=(None, swap, qualified_cap)))
+                stack.enter_context(patch.object(run_lim, "sample_host", return_value=(final_cap, final_swap)))
+                stack.enter_context(patch.object(run_lim.subprocess, "run"))
+                launch = stack.enter_context(patch.object(
+                    run_lim.subprocess, "Popen", side_effect=AssertionError("worker launched after failed admission")
+                ))
+
+                with self.assertRaisesRegex(run_lim.Deferred, "host memory or swapping changed"):
+                    run_lim.main(["--_scope", "200", str(cap), "/usr/bin/true"])
+                launch.assert_not_called()
+                self.assertFalse((self.path / "idle").exists())
 
     def test_failed_process_tree_stop_uses_cgroup_kill(self):
         worker = MagicMock()

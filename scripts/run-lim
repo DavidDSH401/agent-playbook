@@ -213,24 +213,29 @@ def worker_command(command):
             "--tmpfs", str(STATE), "--chdir", os.getcwd(), "--", *command]
 
 
+def sample_host(limit, baseline, quota, state_fd):
+    check_thermal(limit, baseline)
+    verify_slot(state_fd)
+    resources = host_resources()
+    if quota > quota_percent():
+        raise Deferred("the workload's available CPU set shrank")
+    return resources
+
+
 def monitor(worker, baseline, swap, quota, state_fd):
     swap_intervals = 0
     while True:
-        try:
-            worker.wait(timeout=INTERVAL)
-        except subprocess.TimeoutExpired:
-            pass
-        check_thermal(90000, baseline)
-        verify_slot(state_fd)
-        _, current_swap = host_resources()
-        if quota > quota_percent():
-            raise Deferred("the workload's available CPU set shrank")
+        _, current_swap = sample_host(90000, baseline, quota, state_fd)
         swap_intervals = swap_intervals + 1 if current_swap != swap else 0
         if swap_intervals >= 3:
             raise Deferred("host swapping continued for three samples")
         swap = current_swap
         if worker.returncode is not None:
             return worker.returncode
+        try:
+            worker.wait(timeout=INTERVAL)
+        except subprocess.TimeoutExpired:
+            pass
 
 
 def scope_empty_except_monitor(scope):
@@ -261,7 +266,7 @@ def stop(scope, kill_fd, worker, reason):
         raise Deferred("could not kill the workload cgroup")
 
 
-def inside(quota, cap, command):
+def run_workload_in_scope(quota, cap, command):
     for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, cancel)
     scope = verify_scope(quota, cap)
@@ -272,16 +277,14 @@ def inside(quota, cap, command):
             if cooldown:
                 print("run-lim: qualifying 10 seconds of host cooldown", file=sys.stderr, flush=True)
             baseline, swap, available_cap = qualify_start(cooldown)
-            if available_cap < cap:
-                cap = available_cap
+            effective_cap = min(cap, available_cap)
+            if effective_cap < cap:
                 subprocess.run(["/usr/bin/systemctl", "--user", "--runtime", "set-property", UNIT,
-                                f"MemoryMax={cap}"], check=True, timeout=INTERVAL)
-                verify_scope(quota, cap)
-                check_thermal(80000 if cooldown else 85000, baseline)
-                current_cap, current_swap = host_resources()
-                if current_cap < cap or current_swap != swap:
-                    raise Deferred("host memory or swapping changed while applying the final cap")
-            verify_slot(fd)
+                                f"MemoryMax={effective_cap}"], check=True, timeout=INTERVAL)
+                verify_scope(quota, effective_cap)
+            current_cap, current_swap = sample_host(80000 if cooldown else 85000, baseline, quota, fd)
+            if current_cap < effective_cap or current_swap != swap:
+                raise Deferred("host memory or swapping changed during final admission")
             env = dict(os.environ, **dict.fromkeys(THREAD_POOLS, "1"), **dict.fromkeys(GPU_SELECTORS, ""))
             worker = subprocess.Popen(worker_command(command), env=env, start_new_session=True,
                                       stdin=subprocess.DEVNULL)
@@ -301,7 +304,7 @@ def inside(quota, cap, command):
 
 def main(args):
     if args[:1] == ["--_scope"]:
-        return inside(int(args[1]), int(args[2]), args[3:])
+        return run_workload_in_scope(int(args[1]), int(args[2]), args[3:])
     parser = argparse.ArgumentParser(usage="%(prog)s --single-worker -- COMMAND [ARG ...]")
     parser.add_argument("--single-worker", action="store_true", help="confirm the command uses one worker")
     parser.add_argument("command", nargs=argparse.REMAINDER)
