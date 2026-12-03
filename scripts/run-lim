@@ -22,6 +22,7 @@ CPU = Path("/sys/devices/system/cpu")
 GIB = 1024**3
 STEP = 64 * 1024**2
 INTERVAL = 2
+CANCEL_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
 THREAD_POOLS = (
     "OMP_NUM_THREADS", "OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
     "BLIS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS",
@@ -41,6 +42,30 @@ class Cancelled(Exception):
 
 def cancel(sig, _frame):
     raise Cancelled(sig)
+
+
+def diagnostic(message):
+    # Keep cleanup independent of an unresponsive log consumer.
+    try:
+        _, writable, _ = select.select([], [2], [], 0)
+        if writable:
+            os.write(2, f"run-lim: {message}\n".encode(errors="backslashreplace")[:512])
+    except (Cancelled, OSError):
+        pass
+
+
+@contextmanager
+def closing_fd(fd):
+    try:
+        yield fd
+    except BaseException:
+        try:
+            os.close(fd)
+        except (Cancelled, OSError) as error:
+            diagnostic(f"could not close descriptor {fd}: {error}")
+        raise
+    else:
+        os.close(fd)
 
 
 def read(path):
@@ -131,7 +156,7 @@ def check_thermal(limit, baseline):
 def host_slot():
     STATE.mkdir(mode=0o700, exist_ok=True)
     fd = os.open(STATE, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
+    with closing_fd(fd):
         info = os.fstat(fd)
         if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
             raise Deferred(f"{STATE} is reserved for another account or has unsafe permissions")
@@ -140,8 +165,6 @@ def host_slot():
         except BlockingIOError as error:
             raise Deferred("another heavy job owns the host slot") from error
         yield fd
-    finally:
-        os.close(fd)
 
 
 def arm_cooldown(fd):
@@ -244,36 +267,50 @@ def scope_empty_except_monitor(scope):
     )
 
 
+@contextmanager
+def ignore_cancellation_signals():
+    # Block delivery while changing the handlers so no signal sees a partial transition.
+    previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, CANCEL_SIGNALS)
+    previous_handlers = {}
+    try:
+        for sig in CANCEL_SIGNALS:
+            previous_handlers[sig] = signal.signal(sig, signal.SIG_IGN)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, CANCEL_SIGNALS)
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_BLOCK, CANCEL_SIGNALS)
+        try:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+
+
 def stop(scope, kill_fd, worker, reason):
-    try:
-        if worker is not None:
-            if worker.poll() is None:
-                worker.kill()
-            worker.wait(timeout=1)
-        # Popen can create a child before returning a worker handle.
-        empty = scope_empty_except_monitor(scope)
-    except (OSError, subprocess.TimeoutExpired):
-        empty = False
-    # Keep the emergency stop independent of an unresponsive log consumer.
-    try:
-        _, writable, _ = select.select([], [2], [], 0)
-        if writable:
-            os.write(2, f"run-lim: stopping workload: {reason}\n".encode()[:512])
-    except OSError:
-        pass
-    if empty:
-        return
-    # This atomic cgroup kill also terminates the monitor and leaves cooldown armed.
-    if os.write(kill_fd, b"1") != 1:
-        raise Deferred("could not kill the workload cgroup")
+    with ignore_cancellation_signals():
+        try:
+            if worker is not None:
+                if worker.poll() is None:
+                    worker.kill()
+                worker.wait(timeout=1)
+            # Popen can create a child before returning a worker handle.
+            empty = scope_empty_except_monitor(scope)
+        except (Cancelled, OSError, subprocess.TimeoutExpired):
+            empty = False
+        diagnostic(f"stopping workload: {reason}")
+        if empty:
+            return
+        # This atomic cgroup kill also terminates the monitor and leaves cooldown armed.
+        if os.write(kill_fd, b"1") != 1:
+            raise Deferred("could not kill the workload cgroup")
 
 
 def run_workload_in_scope(quota, cap, command):
-    for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    for sig in CANCEL_SIGNALS:
         signal.signal(sig, cancel)
     scope = verify_scope(quota, cap)
     kill_fd = os.open(scope / "cgroup.kill", os.O_WRONLY)
-    try:
+    with closing_fd(kill_fd):
         with host_slot() as fd:
             cooldown = arm_cooldown(fd)
             if cooldown:
@@ -297,12 +334,13 @@ def run_workload_in_scope(quota, cap, command):
                     raise Deferred("processes remained in the scope after the command exited")
             except Exception as error:
                 reason = f"signal {error.sig}" if isinstance(error, Cancelled) else str(error)
-                stop(scope, kill_fd, worker, reason)
+                try:
+                    stop(scope, kill_fd, worker, reason)
+                except Exception as cleanup_error:
+                    diagnostic(f"workload cleanup failed: {cleanup_error}")
                 raise
             mark_idle(fd)
             return code if code >= 0 else 128 - code
-    finally:
-        os.close(kill_fd)
 
 
 def main(args):

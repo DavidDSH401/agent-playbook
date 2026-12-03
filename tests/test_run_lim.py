@@ -188,6 +188,90 @@ class GuardTests(unittest.TestCase):
         self.assert_fd_closed(stop.call_args.args[1])
         self.assertFalse((self.path / "idle").exists())
 
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    def test_second_cancellation_during_stop_kills_scope_and_preserves_first(self, _qualify, _sample):
+        scope = self.fake_scope()
+        (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
+        cancellation = run_lim.Cancelled(signal.SIGTERM)
+        signals = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+        for sig in signals:
+            self.addCleanup(signal.signal, sig, signal.getsignal(sig))
+        handlers_during_wait = []
+
+        def wait_for_worker(*, timeout):
+            if timeout == run_lim.INTERVAL:
+                raise cancellation
+            handlers_during_wait.extend(signal.getsignal(sig) for sig in signals)
+            for sig in signals:
+                signal.raise_signal(sig)
+            raise run_lim.Cancelled(signal.SIGHUP)
+
+        worker = MagicMock(returncode=None)
+        worker.poll.return_value = None
+        worker.wait.side_effect = wait_for_worker
+        self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+        self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", return_value=worker))
+        stop = self.stack.enter_context(patch.object(run_lim, "stop", wraps=run_lim.stop))
+
+        with self.assertRaises(run_lim.Cancelled) as error:
+            run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
+
+        self.assertEqual((scope / "cgroup.kill").read_bytes(), b"1")
+        self.assertIs(error.exception, cancellation)
+        self.assertEqual(handlers_during_wait, [signal.SIG_IGN] * 3)
+        self.assertEqual([signal.getsignal(sig) for sig in signals], [run_lim.cancel] * 3)
+        self.assert_fd_closed(stop.call_args.args[1])
+        self.assertFalse((self.path / "idle").exists())
+
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    def test_cgroup_kill_write_failure_reports_error_and_preserves_cancellation(self, _qualify, _sample, _signal):
+        scope = self.fake_scope()
+        (scope / "cgroup.procs").write_text(f"{os.getpid()}\n{os.getpid() + 1}\n", encoding="ascii")
+        self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
+        self.stack.enter_context(patch.object(run_lim.select, "select", return_value=([], [2], [])))
+        for write_error in (OSError(errno.EIO, "Input/output error"), None):
+            with self.subTest(write_error=write_error):
+                cancellation = run_lim.Cancelled(signal.SIGTERM)
+                diagnostic = bytearray()
+                kill_fd = None
+                real_close = os.close
+
+                def write(fd, data):
+                    nonlocal kill_fd
+                    if fd == 2:
+                        diagnostic.extend(data)
+                        return len(data)
+                    kill_fd = fd
+                    self.assertEqual(data, b"1")
+                    if write_error is not None:
+                        raise write_error
+                    return 0
+
+                def close(fd):
+                    real_close(fd)
+                    if fd == kill_fd:
+                        raise OSError(errno.EIO, "cgroup.kill close failed")
+
+                with ExitStack() as stack:
+                    stack.enter_context(patch.object(run_lim.subprocess, "Popen", side_effect=cancellation))
+                    stack.enter_context(patch.object(run_lim.os, "write", side_effect=write))
+                    stack.enter_context(patch.object(run_lim.os, "close", side_effect=close))
+                    with self.assertRaises(run_lim.Cancelled) as error:
+                        run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
+
+                self.assertIs(error.exception, cancellation)
+                self.assertIn(b"run-lim: workload cleanup failed:", diagnostic)
+                self.assertIn(b"cgroup.kill close failed", diagnostic)
+                if write_error is not None:
+                    self.assertIn(b"Input/output error", diagnostic)
+                else:
+                    self.assertIn(b"could not kill the workload cgroup", diagnostic)
+                self.assert_fd_closed(kill_fd)
+                self.assertFalse((self.path / "idle").exists())
+
     @patch.object(run_lim.signal, "signal")
     @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
     @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
