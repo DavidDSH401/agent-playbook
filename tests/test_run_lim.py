@@ -107,6 +107,18 @@ class GuardTests(unittest.TestCase):
             os.fstat(fd)
         self.assertEqual(error.exception.errno, errno.EBADF)
 
+    def test_host_lock_and_interrupted_cooldown(self):
+        with run_lim.host_slot() as state_fd:
+            self.assertTrue(run_lim.arm_cooldown(state_fd))
+            run_lim.mark_idle(state_fd)
+            with self.assertRaisesRegex(run_lim.Deferred, "owns the host slot"):
+                with run_lim.host_slot():
+                    self.fail("second launcher acquired the slot")
+        with run_lim.host_slot() as state_fd:
+            self.assertFalse(run_lim.arm_cooldown(state_fd))
+        with run_lim.host_slot() as state_fd:
+            self.assertTrue(run_lim.arm_cooldown(state_fd))
+
     def test_state_replacement_is_rejected(self):
         with run_lim.host_slot() as state_fd:
             self.path.rename(Path(self.temp) / "old-slot")
