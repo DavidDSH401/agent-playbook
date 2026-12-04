@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Run a direct, CPU-only Linux workload with the playbook's default budgets."""
+"""Run a direct, CPU-only Linux workload with Themis's default budgets."""
 
 import argparse
 from contextlib import contextmanager
@@ -14,8 +14,8 @@ import sys
 import time
 
 
-UNIT = "myworkflow-heavy.scope"
-STATE = Path("/var/tmp/myworkflow-heavy")
+UNIT = "themis-heavy.scope"
+STATE = Path("/var/tmp/themis-heavy")
 CGROUP = Path("/sys/fs/cgroup")
 HWMON = Path("/sys/class/hwmon")
 CPU = Path("/sys/devices/system/cpu")

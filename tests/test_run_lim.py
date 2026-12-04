@@ -31,6 +31,10 @@ class BudgetTests(unittest.TestCase):
         with patch.object(run_lim.os, "sched_getaffinity", return_value=set(range(20))):
             self.assertEqual(run_lim.quota_percent(), 200)
 
+    def test_default_scope_and_host_slot_use_themis_namespace(self):
+        self.assertEqual(run_lim.UNIT, "themis-heavy.scope")
+        self.assertEqual(run_lim.STATE, Path("/var/tmp/themis-heavy"))
+
 
 class GuardTests(unittest.TestCase):
     def setUp(self):
