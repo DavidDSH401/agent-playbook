@@ -26,7 +26,7 @@ Themis 是一套跨运行时的用户级 agent 规范与授权契约；文件名
 仓库内其余受跟踪文件：
 
 - **仓库级协作与项目说明**：[AGENTS.md](AGENTS.md) 及 `docs/agents/`（[domain.md](docs/agents/domain.md)、[issue-tracker.md](docs/agents/issue-tracker.md)、[triage-labels.md](docs/agents/triage-labels.md)）。
-- **受控重型任务启动器与回归测试（Linux）**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)；Linux 运行前提与调用方式，以及 macOS / Windows 下的等效资源约束见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
+- **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)。启动器仅支持 Linux，沿用 `myworkflow-heavy.scope` 和 `/var/tmp/myworkflow-heavy`，供升级前后的版本共享任务锁和热冷却状态。运行前提与资源约束见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
 
 ## 快速接入
 
@@ -34,11 +34,29 @@ Themis 是一套跨运行时的用户级 agent 规范与授权契约；文件名
 
 ### 1. 克隆仓库
 
-默认建议在 Windows、macOS、Linux 上统一克隆到用户主目录下的 `~/.themis`（Linux `/home/<user>/.themis`、macOS `/Users/<user>/.themis`、Windows PowerShell `~/.themis` 或 CMD `%USERPROFILE%\.themis`），也可放在其他你控制且长期可访问的本地目录。
+Themis 默认克隆到用户主目录下的 `.themis`。也可将命令的目标路径改为其他由你控制且长期可访问的目录。
+
+**Linux / macOS**
+
+```sh
+git clone https://github.com/DavidHLP/agent-playbook.git "$HOME/.themis"
+```
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/DavidHLP/agent-playbook.git (Join-Path $HOME '.themis')
+```
+
+**Windows CMD**
+
+```bat
+git clone https://github.com/DavidHLP/agent-playbook.git "%USERPROFILE%\.themis"
+```
 
 ### 2. 配置客户端用户级入口
 
-找到当前客户端与实际 profile 加载的用户级入口。以下示例以默认路径 `~/.themis` 为例；若当前客户端或原生导入不自动展开 `~`，请替换为对应系统的展开绝对路径（Linux `/home/<user>/.themis`、macOS `/Users/<user>/.themis`、Windows `C:/Users/<user>/.themis`，或按客户端要求使用反斜杠路径）。具体入口位置以当前客户端版本和 profile 配置为准，常见入口包括：
+找到当前客户端与实际 profile 加载的用户级入口。以下示例使用默认路径 `~/.themis`。如果检出位置不同，或者所选入口不支持 `~` 展开（包括原生导入），请将示例中的 `~/.themis` 换为实际检出目录的绝对路径（常见形式为 Linux `/home/<user>/.themis`、macOS `/Users/<user>/.themis`、Windows `C:/Users/<user>/.themis`，或按客户端要求使用反斜杠路径）。下列入口的位置以客户端版本和 profile 配置为准。
 
 - Codex：`$CODEX_HOME/AGENTS.md`（未设置 `CODEX_HOME` 时通常为 `~/.codex/AGENTS.md`，Windows 对应 `%USERPROFILE%\.codex\AGENTS.md`）
 - Claude Code：通常为 `~/.claude/CLAUDE.md`（Windows 对应 `%USERPROFILE%\.claude\CLAUDE.md`）
@@ -82,7 +100,7 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 开启或调整步骤：
 
 1. 在**有效用户级入口所指向的 `SYSTEM.md` 同目录**创建 `AUTHORIZATION.local.md`，每行写一个选中的标识（如 `github-v1`）；省略该文件即保持全部关闭。
-2. 满足信任与权限边界：该文件必须位于你控制的检出目录，且为**当前用户所有、非符号链接（含 Windows 联接点）的普通文件、对其他用户不可写**（Linux / macOS 上可设为 `chmod 600`；Windows 上通过文件「属性 → 安全」或 `icacls` 确保其他非管理员用户无写权限）。多检出并存时，仅生效于用户级入口选中的那份 `SYSTEM.md` 同目录（或你显式指定的可信来源）；项目级指针不能授予常驻授权。
+2. 该文件必须位于你控制的检出目录，且为**当前用户所有、非符号链接（含 Windows 联接点）的普通文件、对其他用户不可写**（Linux / macOS 上可设为 `chmod 600`，Windows 上可在文件「属性 → 安全」或通过 `icacls` 核对和限制写权限）。多检出并存时，仅生效于用户级入口选中的那份 `SYSTEM.md` 同目录（或你显式指定的可信来源）。项目级指针不能授予常驻授权。
 3. 核验未被 Git 追踪：`git check-ignore -- AUTHORIZATION.local.md` 应输出文件名，且 `git ls-files -- AUTHORIZATION.local.md` 无输出。
 4. 取消授权时删除对应行或删除该文件，并在新会话中复核。
 
@@ -99,7 +117,7 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 - **需要同步入口的情况**：仅当更换检出目录、切换文字指针/原生导入方式、或更新受管块模板时，手动替换各客户端入口中 `<!-- themis:start -->` 与 `<!-- themis:end -->` 之间的内容（历史入口若使用旧标记名如 `myworkflow`，可按原标记替换或一并切换为 `themis`）。
 - **从旧版入口迁移**（旧入口曾直接复制规则正文、存在多处重复导入，或准备迁移检出目录）：
   1. 先备份待修改的用户级入口文件，并核对当前 profile 实际读取的所有入口及符号链接，避免同时从多处加载。
-  2. 移除入口中复制的规则正文与重复引用，改为单一受管块指针或原生导入（原生导入时保留 `Shared rules root: ~/.themis`，不展开 `~` 时写绝对路径）。
+  2. 移除入口中复制的规则正文与重复引用，改为单一受管块指针或原生导入。原生导入时保留 `Shared rules root:` 路径行，指向实际检出目录。
   3. 若更换了检出目录，将 `AUTHORIZATION.local.md` 迁移到新 `SYSTEM.md` 同目录并重新确认文件归属、非符号链接、权限及 `git check-ignore` / `git ls-files` 结果；清理或停用旧路径的入口指向，避免授权与规则错配。
   4. 按「接入验证」在另一个工作目录开启新会话确认生效；若出现规则缺失或重复加载，先恢复备份入口再排查实际加载链。
 

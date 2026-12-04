@@ -14,8 +14,9 @@ import sys
 import time
 
 
-UNIT = "themis-heavy.scope"
-STATE = Path("/var/tmp/themis-heavy")
+# Keep these host identifiers shared with launchers from before the Themis rename.
+UNIT = "myworkflow-heavy.scope"
+STATE = Path("/var/tmp/myworkflow-heavy")
 CGROUP = Path("/sys/fs/cgroup")
 HWMON = Path("/sys/class/hwmon")
 CPU = Path("/sys/devices/system/cpu")

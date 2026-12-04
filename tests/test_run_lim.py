@@ -1,5 +1,6 @@
 from contextlib import ExitStack
 import errno
+import fcntl
 import importlib.machinery
 import importlib.util
 import os
@@ -31,9 +32,59 @@ class BudgetTests(unittest.TestCase):
         with patch.object(run_lim.os, "sched_getaffinity", return_value=set(range(20))):
             self.assertEqual(run_lim.quota_percent(), 200)
 
-    def test_default_scope_and_host_slot_use_themis_namespace(self):
-        self.assertEqual(run_lim.UNIT, "themis-heavy.scope")
-        self.assertEqual(run_lim.STATE, Path("/var/tmp/themis-heavy"))
+
+class CompatibilityTests(unittest.TestCase):
+    def test_launcher_requests_the_pre_rename_systemd_scope(self):
+        proc_files = {
+            Path("/proc/meminfo"): "MemTotal: 8388608 kB\nMemAvailable: 6291456 kB\n",
+            Path("/proc/pressure/cpu"): "some avg10=0.00\n",
+            Path("/proc/pressure/memory"): "some avg10=0.00\n",
+            Path("/proc/vmstat"): "pswpin 0\npswpout 0\n",
+        }
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(os, "geteuid", return_value=1000))
+            stack.enter_context(patch.object(os, "access", return_value=True))
+            stack.enter_context(patch.object(os, "sched_getaffinity", return_value={0, 1, 2, 3}))
+            stack.enter_context(patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1)))
+            stack.enter_context(patch.object(
+                Path, "read_text", autospec=True, side_effect=lambda path, **_: proc_files[path]
+            ))
+            execute = stack.enter_context(patch.object(os, "execv"))
+
+            run_lim.main(["--single-worker", "--", "/usr/bin/true"])
+
+        execute.assert_called_once()
+        executable, argv = execute.call_args.args
+        self.assertEqual(executable, "/usr/bin/systemd-run")
+        self.assertIn("--scope", argv)
+        self.assertIn("--unit=myworkflow-heavy.scope", argv)
+
+    def test_launcher_reuses_the_pre_rename_host_lock_and_cooldown(self):
+        legacy_path = Path("/var/tmp/myworkflow-heavy")
+        real_open = os.open
+        with ExitStack() as stack:
+            slot = Path(stack.enter_context(tempfile.TemporaryDirectory())) / legacy_path.name
+            slot.mkdir(mode=0o700)
+            (slot / "idle").touch(mode=0o600)
+            legacy_fd = real_open(slot, os.O_RDONLY | os.O_DIRECTORY)
+            stack.callback(os.close, legacy_fd)
+            fcntl.flock(legacy_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+            def open_slot(path, flags):
+                self.assertEqual(Path(path), legacy_path)
+                return real_open(slot, flags)
+
+            stack.enter_context(patch.object(os, "mkdir"))
+            stack.enter_context(patch.object(os, "open", side_effect=open_slot))
+
+            with self.assertRaisesRegex(run_lim.Deferred, "owns the host slot"):
+                with run_lim.host_slot():
+                    self.fail("launcher acquired the slot while the pre-rename lock was held")
+            fcntl.flock(legacy_fd, fcntl.LOCK_UN)
+            with run_lim.host_slot() as state_fd:
+                self.assertFalse(run_lim.arm_cooldown(state_fd))
+            with run_lim.host_slot() as state_fd:
+                self.assertTrue(run_lim.arm_cooldown(state_fd))
 
 
 class GuardTests(unittest.TestCase):
@@ -55,18 +106,6 @@ class GuardTests(unittest.TestCase):
         with self.assertRaises(OSError) as error:
             os.fstat(fd)
         self.assertEqual(error.exception.errno, errno.EBADF)
-
-    def test_host_lock_and_interrupted_cooldown(self):
-        with run_lim.host_slot() as state_fd:
-            self.assertTrue(run_lim.arm_cooldown(state_fd))
-            run_lim.mark_idle(state_fd)
-            with self.assertRaisesRegex(run_lim.Deferred, "owns the host slot"):
-                with run_lim.host_slot():
-                    self.fail("second launcher acquired the slot")
-        with run_lim.host_slot() as state_fd:
-            self.assertFalse(run_lim.arm_cooldown(state_fd))
-        with run_lim.host_slot() as state_fd:
-            self.assertTrue(run_lim.arm_cooldown(state_fd))
 
     def test_state_replacement_is_rejected(self):
         with run_lim.host_slot() as state_fd:
