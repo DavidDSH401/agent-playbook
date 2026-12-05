@@ -26,6 +26,7 @@ Themis 是一套可跨运行时使用的全局 agent 提示词，涵盖工作方
 仓库内其余受跟踪文件：
 
 - **仓库级协作与项目说明**：[AGENTS.md](AGENTS.md) 及 `docs/agents/`（[domain.md](docs/agents/domain.md)、[issue-tracker.md](docs/agents/issue-tracker.md)、[triage-labels.md](docs/agents/triage-labels.md)）。
+- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md) 说明变更范围、验证、提交签署和 PR 审查要求。
 - **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)。启动器仅支持 Linux，沿用 `myworkflow-heavy.scope` 和 `/var/tmp/myworkflow-heavy`，供升级前后的版本共享任务锁和热冷却状态。运行前提与资源约束见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
 
 ## 快速接入
