@@ -6,7 +6,7 @@
   <img alt="Themis — 跨运行时、按需加载的全局 Agent 规则体系" src="docs/assets/banner-light.svg" width="100%">
 </picture>
 
-<br>
+<h1>Themis</h1>
 
 <p>
   <strong>一套可跨运行时复用的全局 Agent 规则体系</strong> — 统一工作方式、实跑验证、授权边界与工程交付。
@@ -17,13 +17,10 @@
 </p>
 
 <p>
-  <a href="#为什么用-themis">为什么用 Themis</a> ·
-  <a href="#加载架构">加载架构</a> ·
+  <strong><a href="#快速接入">快速接入</a></strong> ·
   <a href="#规则地图">规则地图</a> ·
-  <a href="#快速接入">快速接入</a> ·
-  <a href="#3-可选启用常驻授权">常驻授权</a> ·
+  <a href="#可选启用常驻授权">常驻授权</a> ·
   <a href="#更新与迁移">更新与迁移</a> ·
-  <a href="#外部工具推荐">工具推荐</a> ·
   <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
@@ -49,7 +46,7 @@
   <tr>
     <td width="50%" valign="top">
       <strong>默认最小权限与显式边界</strong><br>
-      常驻授权默认全部关闭，通过被 Git 严格屏蔽的本机文件按服务粒度开启；高风险破坏性操作始终保留硬性人工确认。
+      常驻授权默认关闭，可通过 Git 忽略的本机文件按服务开启，始终受当前任务范围、运行时审批和服务权限约束。删除仓库和丢弃用户本地改动仍需明确授权。
     </td>
     <td width="50%" valign="top">
       <strong>证据驱动的工程交付</strong><br>
@@ -60,89 +57,24 @@
 
 ---
 
-## 加载架构
-
-```mermaid
-flowchart TB
-    Entry["客户端用户级入口<br/>AGENTS.md · CLAUDE.md · GEMINI.md"]
-    Proj["项目级入口 AGENTS.md<br/>按场景引入 AWS.md 等"]
-    Core["SYSTEM.md<br/>核心入口（每会话单次加载）"]
-    Auth["AUTHORIZATION.local.md<br/>本机常驻授权（Git 忽略 · 默认关闭）"]
-
-    subgraph OnDemand["按条件按需读取的专项规范"]
-        direction LR
-        Eng["工程与界面<br/>CODING · GIT<br/>PERFORMANCE · Design"]
-        Collab["协作与委派<br/>WORK · SUBAGENT<br/>T3CodeAgent · CONTEXTBRIDGE"]
-        Spec["判断与工具<br/>PRINCIPLES · MODELSPEC<br/>CUSTOMER · TOOLS"]
-    end
-
-    Entry -->|"单一受管块 / 原生导入"| Core
-    Proj -.->|"仅项目作用域"| Core
-    Core -.->|"同目录权限与忽略核验"| Auth
-    Core -->|"触发条件成立时按需读取"| OnDemand
-```
-
----
-
-## 规则地图
-
-先读 [SYSTEM.md](SYSTEM.md)（已在上下文则复用），再按其中的触发条件选读专项文件或小节。专项文件被直接点名时也从这里进入。普通 Markdown 指针可用常规文件读取。
-
-### 核心入口
-
-| 文件 | 触发方式 | 职责 |
-| --- | --- | --- |
-| [SYSTEM.md](SYSTEM.md) | 用户级入口直接加载 | 沟通、范围与授权、数据保护、证据与汇报、署名、按需加载路由 |
-
-### 工程、交付与界面
-
-| 文件 | 触发方式 | 职责 |
-| --- | --- | --- |
-| [CODING.md](CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、可运行行为变更的代码审查与评分 |
-| [GIT.md](GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、`Signed-off-by`、PR 与合并门禁 |
-| [PERFORMANCE.md](PERFORMANCE.md) | `SYSTEM.md` 按条件加载 | 重型任务的资源预算、热保护及退出条件 |
-| [Design.md](Design.md) | `SYSTEM.md` 按条件加载 | 前端视觉、企业数据界面、聊天交互与聊天后端实施简报 |
-
-### 持续任务、协作与委派
-
-| 文件 | 触发方式 | 职责 |
-| --- | --- | --- |
-| [WORK.md](WORK.md) | `SYSTEM.md` 按条件加载 | 复杂与持续任务的验收、恢复、反馈、等待与阻塞 |
-| [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | `SYSTEM.md` 按条件加载 | 子 agent 模型与参数选择、成本、路由、任务简报、执行校验 |
-| [T3CodeAgent.md](T3CodeAgent.md) | `SYSTEM.md` 按条件加载 | T3 Code 委派接口、任务交接与验收职责 |
-| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) 按需引入 | 多位参与者共享任务决策、提问与答复 |
-
-### 判断、工具与专项场景
-
-| 文件 | 触发方式 | 职责 |
-| --- | --- | --- |
-| [PRINCIPLES.md](PRINCIPLES.md) | `SYSTEM.md` 按条件加载 | 专项判断原则 |
-| [MODELSPEC.md](MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
-| [CUSTOMER.md](CUSTOMER.md) | `SYSTEM.md` 按条件加载 | 客户项目的画像查找、维护与任务验收 |
-| [TOOLS.md](TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
-| [AWS.md](AWS.md) | 本仓库 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 | AWS 技能检索入口，以及适用于 AWS 新体验的 Region、服务限制与帮助等级 |
-
-### 仓库内其余受跟踪文件
-
-- **仓库级协作与项目说明**：[AGENTS.md](AGENTS.md) 及 `docs/agents/`（[domain.md](docs/agents/domain.md)、[issue-tracker.md](docs/agents/issue-tracker.md)、[triage-labels.md](docs/agents/triage-labels.md)）。
-- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md) 说明变更范围、验证、提交签署和 PR 审查要求。
-- **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)。启动器仅支持 Linux，沿用 `myworkflow-heavy.scope` 和 `/var/tmp/myworkflow-heavy`，供升级前后的版本共享任务锁和热冷却状态。运行前提与资源约束见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
-- **文档视觉资源**：`docs/assets/`（[banner-dark.svg](docs/assets/banner-dark.svg)、[banner-light.svg](docs/assets/banner-light.svg)）提供深浅双主题 README 横幅。
-
----
-
 ## 快速接入
 
 每个 profile 只加载一次本检出中的共享规则；不同 profile 可以复用同一个用户级入口。
 
 ### 1. 克隆仓库
 
-Themis 默认克隆到用户主目录下的 `.themis`，也可改为其他由你控制且长期可访问的目录。
+Themis 默认克隆到用户主目录下的 `.themis`。在 Linux / macOS 上，可先将 `THEMIS_ROOT` 设置为你控制且长期可访问的绝对路径。路径含空格时，请加引号，例如 `export THEMIS_ROOT="$HOME/Shared Rules/Themis"`。
 
 **Linux / macOS**
 
 ```sh
-git clone https://github.com/DavidHLP/Themis.git "$HOME/.themis"
+(
+  clone_dir="${THEMIS_ROOT:-$HOME/.themis}"
+  case "$clone_dir" in
+    /*) git clone https://github.com/DavidHLP/Themis.git "$clone_dir" ;;
+    *) printf '%s\n' 'THEMIS_ROOT 必须是绝对路径。' >&2; exit 1 ;;
+  esac
+)
 ```
 
 <details>
@@ -199,7 +131,23 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 - **保留项目级条件指针**：业务仓库或本仓库的项目级入口只放项目自身规则，例如本仓库仅在 AWS 任务中引入 [AWS.md](AWS.md)。
 - **不建议拆分单文件复用**：专项规则通常依赖 [SYSTEM.md](SYSTEM.md)（例如 [GIT.md](GIT.md) 要求先加载 `SYSTEM.md` 并受其授权与范围规则约束）。仅截取部分文件时需一并保留依赖并自行维护引用关系。
 
-### 3. 可选：启用常驻授权
+<a name="4-接入验证"></a>
+
+### 3. 接入验证
+
+首次接入、修改入口或宿主刷新配置后，从**另一个工作目录**启动该 profile 的新会话，执行只读检查：
+
+1. **核对单次加载**：若宿主展示了已加载的规则/上下文来源，先据此确认共享规则正文只加载了一次（模型自报不能单独证明加载次数）。
+2. **只读自检**：向新会话发起一次只读提问，确认输出与本地配置完全一致：
+
+   ```text
+   请仅做只读检查并报告：
+   1. 当前生效的共享规则根目录路径；
+   2. 你能否从该目录读取一个专项文件（例如 GIT.md）；
+   3. 当前识别到的常驻授权状态。
+   ```
+
+### 可选：启用常驻授权
 
 默认不开启任何服务的常驻授权。未启用时，agent 仍可在当前明确请求覆盖的范围内操作（例如请求开 PR 即可推送对应分支；仅请求实现代码则不含发布、合并或仓库管理）。
 
@@ -216,40 +164,139 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 
 **开启、校验与撤销步骤**
 
-1. 在**有效用户级入口所指向的 `SYSTEM.md` 同目录**创建 `AUTHORIZATION.local.md`，每行写一个选中的标识（如 `github-v1`）；省略该文件即保持全部关闭。
+1. 将 `THEMIS_ROOT` 显式设为**有效用户级入口所指向的 `SYSTEM.md` 所在检出目录的绝对路径**，即使用默认目录也要设置。使用默认路径时，Linux / macOS 可运行 `export THEMIS_ROOT="$HOME/.themis"`，PowerShell 可运行 `$env:THEMIS_ROOT = Join-Path $HOME '.themis'`，CMD 可运行 `set "THEMIS_ROOT=%USERPROFILE%\.themis"`。在该目录创建 `AUTHORIZATION.local.md`，每行写一个选中的标识（如 `github-v1`）。省略该文件即保持全部关闭。
 2. 确保该文件位于你控制的检出目录，且为**当前用户所有、非符号链接（含 Windows 联接点）的普通文件、对其他用户不可写**（多检出并存时，仅生效于用户级入口选中的那份 `SYSTEM.md` 同目录，或你显式指定的可信来源）。
-3. 核验权限与未被 Git 追踪（Linux / macOS 示例；Windows 可通过文件「属性 → 安全」或 `icacls` 限制写权限）：
+3. 在 Linux / macOS 上运行以下校验。子 shell 中任何一步失败都应先排查，校验通过后才依赖该授权。macOS 命令还会移除授权文件的访问控制列表（ACL）。Windows 可通过文件「属性 → 安全」或 `icacls` 限制写权限，并在实际检出目录核验 Git 忽略和索引状态。
 
    ```sh
-   chmod 600 "$HOME/.themis/AUTHORIZATION.local.md"
-   git -C "$HOME/.themis" check-ignore -- AUTHORIZATION.local.md  # 应输出文件名
-   git -C "$HOME/.themis" ls-files -- AUTHORIZATION.local.md      # 应无输出
+   (
+     case "${THEMIS_ROOT:-}" in
+       /*) cd "$THEMIS_ROOT" || exit 1 ;;
+       *) printf '%s\n' '请将 THEMIS_ROOT 设为实际检出目录的绝对路径。' >&2; exit 1 ;;
+     esac
+     git_prefix=$(git rev-parse --show-prefix) || exit 1
+     if [ -n "$git_prefix" ] || [ -L SYSTEM.md ] || [ ! -f SYSTEM.md ]; then
+       printf '%s\n' '检出根目录必须包含非符号链接的普通文件 SYSTEM.md。' >&2
+       exit 1
+     fi
+
+     authorization=AUTHORIZATION.local.md
+     if [ -L "$authorization" ] || [ ! -f "$authorization" ] || [ ! -O "$authorization" ]; then
+       printf '%s\n' '授权文件必须是当前用户所有、非符号链接的普通文件。' >&2
+       exit 1
+     fi
+     case "$(uname -s)" in
+       Darwin) chmod -N "$authorization" || exit 1 ;;
+       Linux) ;;
+       *) printf '%s\n' '此校验命令适用于 Linux 和 macOS。' >&2; exit 1 ;;
+     esac
+     chmod 600 "$authorization" || exit 1
+
+     if ! git check-ignore --quiet --no-index -- "$authorization"; then
+       printf '%s\n' '无法确认 Git 已忽略授权文件。' >&2
+       exit 1
+     fi
+     indexed=$(git ls-files -- "$authorization") || exit 1
+     if [ -n "$indexed" ]; then
+       printf '%s\n' '授权文件已出现在 Git 索引中。' >&2
+       exit 1
+     fi
+     printf '%s\n' '授权文件校验通过。'
+   )
    ```
 
 4. 取消授权时删除对应行或删除该文件，并在新会话中复核。
 
-### 4. 接入验证
+---
 
-首次接入、修改入口或宿主刷新配置后，从**另一个工作目录**启动该 profile 的新会话，执行只读检查：
+## 加载架构
 
-1. **核对单次加载**：若宿主展示了已加载的规则/上下文来源，先据此确认共享规则正文只加载了一次（模型自报不能单独证明加载次数）。
-2. **只读自检**：向新会话发起一次只读提问，确认输出与本地配置完全一致：
+```mermaid
+flowchart TB
+    Entry["客户端用户级入口<br/>AGENTS.md · CLAUDE.md · GEMINI.md"]
+    Core["SYSTEM.md<br/>核心入口（每会话单次加载）"]
+    Auth["AUTHORIZATION.local.md<br/>本机常驻授权（Git 忽略 · 默认关闭）"]
 
-   ```text
-   请仅做只读检查并报告：
-   1. 当前生效的共享规则根目录路径；
-   2. 你能否从该目录读取一个专项文件（例如 GIT.md）；
-   3. 当前识别到的常驻授权状态。
-   ```
+    subgraph OnDemand["按条件按需读取的专项规范"]
+        direction LR
+        Eng["工程与界面<br/>CODING · GIT<br/>PERFORMANCE · Design"]
+        Collab["协作与委派<br/>WORK · SUBAGENT · T3CodeAgent<br/>CONTEXTBRIDGE 由 SUBAGENT 引入"]
+        Spec["判断与工具<br/>PRINCIPLES · MODELSPEC<br/>CUSTOMER · TOOLS"]
+    end
+
+    Entry -->|"单一受管块 / 原生导入"| Core
+    Core -.->|"核验用户级入口所选 SYSTEM.md 的同目录记录"| Auth
+    Core -->|"触发条件成立时按需读取"| OnDemand
+```
+
+项目级入口的规则适用于当前仓库。本仓库的 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 [AWS.md](AWS.md)。
+
+---
+
+## 规则地图
+
+先读 [SYSTEM.md](SYSTEM.md)（已在上下文则复用），再按其中的触发条件选读专项文件或小节。专项文件被直接点名时也从这里进入。普通 Markdown 指针可用常规文件读取。
+
+### 核心入口
+
+| 文件 | 触发方式 | 职责 |
+| --- | --- | --- |
+| [SYSTEM.md](SYSTEM.md) | 用户级入口直接加载 | 沟通、范围与授权、数据保护、证据与汇报、署名、按需加载路由 |
+
+### 工程、交付与界面
+
+| 文件 | 触发方式 | 职责 |
+| --- | --- | --- |
+| [CODING.md](CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、可运行行为变更的代码审查与评分 |
+| [GIT.md](GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、`Signed-off-by`、PR 与合并门禁 |
+| [PERFORMANCE.md](PERFORMANCE.md) | `SYSTEM.md` 按条件加载 | 重型任务的资源预算、热保护及退出条件 |
+| [Design.md](Design.md) | `SYSTEM.md` 按条件加载 | 前端视觉、企业数据界面、聊天交互与聊天后端实施简报 |
+
+### 持续任务、协作与委派
+
+| 文件 | 触发方式 | 职责 |
+| --- | --- | --- |
+| [WORK.md](WORK.md) | `SYSTEM.md` 按条件加载 | 复杂与持续任务的验收、恢复、反馈、等待与阻塞 |
+| [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | `SYSTEM.md` 按条件加载 | 子 agent 模型与参数选择、成本、路由、任务简报、执行校验 |
+| [T3CodeAgent.md](T3CodeAgent.md) | `SYSTEM.md` 按条件加载 | T3 Code 委派接口、任务交接与验收职责 |
+| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) 按需引入 | 多位参与者共享任务决策、提问与答复 |
+
+### 判断、工具与专项场景
+
+| 文件 | 触发方式 | 职责 |
+| --- | --- | --- |
+| [PRINCIPLES.md](PRINCIPLES.md) | `SYSTEM.md` 按条件加载 | 专项判断原则 |
+| [MODELSPEC.md](MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
+| [CUSTOMER.md](CUSTOMER.md) | `SYSTEM.md` 按条件加载 | 客户项目的画像查找、维护与任务验收 |
+| [TOOLS.md](TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
+| [AWS.md](AWS.md) | 本仓库 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 | AWS 技能检索入口，以及适用于 AWS 新体验的 Region、服务限制与帮助等级 |
+
+### 仓库内其余受跟踪文件
+
+- **仓库级协作与项目说明**：[AGENTS.md](AGENTS.md) 及 `docs/agents/`（[domain.md](docs/agents/domain.md)、[issue-tracker.md](docs/agents/issue-tracker.md)、[triage-labels.md](docs/agents/triage-labels.md)）。
+- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md) 说明变更范围、验证、提交签署和 PR 审查要求。
+- **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)。启动器仅支持 Linux，沿用 `myworkflow-heavy.scope` 和 `/var/tmp/myworkflow-heavy`，供升级前后的版本共享任务锁和热冷却状态。运行前提与资源约束见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
+- **文档视觉资源**：`docs/assets/`（[banner-dark.svg](docs/assets/banner-dark.svg)、[banner-light.svg](docs/assets/banner-light.svg)）提供深浅双主题 README 横幅。
 
 ---
 
 ## 更新与迁移
 
-- **常规更新**：在检出目录执行 `git pull` 即可更新被引用规则。只要检出路径、导入方式和受管块模板未变，**无需修改客户端入口**；不要把规则正文复制到入口或业务仓库。
+- **常规更新**：将 `THEMIS_ROOT` 显式设为实际检出目录的绝对路径，即使用默认目录也要设置。运行以下 Linux / macOS 命令，或在 Windows 的实际检出目录运行 `git pull`。只要检出路径、导入方式和受管块模板未变，**无需修改客户端入口**；不要把规则正文复制到入口或业务仓库。
 
   ```sh
-  git -C "$HOME/.themis" pull
+  (
+    case "${THEMIS_ROOT:-}" in
+      /*) cd "$THEMIS_ROOT" || exit 1 ;;
+      *) printf '%s\n' '请将 THEMIS_ROOT 设为实际检出目录的绝对路径。' >&2; exit 1 ;;
+    esac
+    git_prefix=$(git rev-parse --show-prefix) || exit 1
+    if [ -n "$git_prefix" ] || [ ! -f SYSTEM.md ]; then
+      printf '%s\n' '请选择包含 SYSTEM.md 的 Themis 检出根目录。' >&2
+      exit 1
+    fi
+    git pull
+  )
   ```
 
 - **需要同步入口的情况**：仅当更换检出目录、切换文字指针/原生导入方式、或更新受管块模板时，手动替换各客户端入口中 `<!-- themis:start -->` 与 `<!-- themis:end -->` 之间的内容（历史入口若使用旧标记名如 `myworkflow`，可按原标记替换或一并切换为 `themis`）。
@@ -261,8 +308,8 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 
 1. **备份并排查入口**：先备份待修改的用户级入口文件，并核对当前 profile 实际读取的所有入口及符号链接，避免同时从多处加载。
 2. **收拢为单一受管块**：移除入口中复制的规则正文与重复引用，改为单一受管块指针或原生导入。原生导入时保留 `Shared rules root:` 路径行，指向实际检出目录。
-3. **迁移并复核本机授权**：若更换了检出目录，将 `AUTHORIZATION.local.md` 迁移到新 `SYSTEM.md` 同目录并重新确认文件归属、非符号链接、权限及 `git check-ignore` / `git ls-files` 结果；清理或停用旧路径的入口指向，避免授权与规则错配。
-4. **跨目录验证**：按 [4. 接入验证](#4-接入验证) 在另一个工作目录开启新会话确认生效；若出现规则缺失或重复加载，先恢复备份入口再排查实际加载链。
+3. **迁移并复核本机授权**：若更换了检出目录，将 `AUTHORIZATION.local.md` 迁移到新 `SYSTEM.md` 同目录，将 `THEMIS_ROOT` 更新为实际检出路径，再按 [常驻授权](#可选启用常驻授权) 的步骤复核。清理或停用旧路径的入口指向，避免授权与规则错配。
+4. **跨目录验证**：按 [3. 接入验证](#3-接入验证) 在另一个工作目录开启新会话确认生效；若出现规则缺失或重复加载，先恢复备份入口再排查实际加载链。
 
 </details>
 
