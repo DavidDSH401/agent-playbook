@@ -40,7 +40,7 @@
     </td>
     <td width="50%" valign="top">
       <strong>跨运行时一份真源</strong><br>
-      同一份本地检出同时服务多个 CLI、IDE 与远程前端；更新规范只需一次 <code>git pull</code>，无需在各客户端和业务仓库之间来回复制。
+      同一份本地检出同时服务多个 CLI、IDE 与远程前端；更新规范只需一次 <code>git pull --ff-only</code>，无需在各客户端和业务仓库之间来回复制。
     </td>
   </tr>
   <tr>
@@ -91,6 +91,8 @@ git clone https://github.com/DavidHLP/Themis.git (Join-Path $HOME '.themis')
 ```bat
 git clone https://github.com/DavidHLP/Themis.git "%USERPROFILE%\.themis"
 ```
+
+如需自定义位置，可将任一命令的目标目录替换为带引号的绝对路径。
 
 </details>
 
@@ -147,6 +149,8 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
    3. 当前识别到的常驻授权状态。
    ```
 
+<a name="3-可选启用常驻授权"></a>
+
 ### 可选：启用常驻授权
 
 默认不开启任何服务的常驻授权。未启用时，agent 仍可在当前明确请求覆盖的范围内操作（例如请求开 PR 即可推送对应分支；仅请求实现代码则不含发布、合并或仓库管理）。
@@ -166,10 +170,12 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 
 1. 将 `THEMIS_ROOT` 显式设为**有效用户级入口所指向的 `SYSTEM.md` 所在检出目录的绝对路径**，即使用默认目录也要设置。使用默认路径时，Linux / macOS 可运行 `export THEMIS_ROOT="$HOME/.themis"`，PowerShell 可运行 `$env:THEMIS_ROOT = Join-Path $HOME '.themis'`，CMD 可运行 `set "THEMIS_ROOT=%USERPROFILE%\.themis"`。在该目录创建 `AUTHORIZATION.local.md`，每行写一个选中的标识（如 `github-v1`）。省略该文件即保持全部关闭。
 2. 确保该文件位于你控制的检出目录，且为**当前用户所有、非符号链接（含 Windows 联接点）的普通文件、对其他用户不可写**（多检出并存时，仅生效于用户级入口选中的那份 `SYSTEM.md` 同目录，或你显式指定的可信来源）。
-3. 在 Linux / macOS 上运行以下校验。子 shell 中任何一步失败都应先排查，校验通过后才依赖该授权。macOS 命令还会移除授权文件的访问控制列表（ACL）。Windows 可通过文件「属性 → 安全」或 `icacls` 限制写权限，并在实际检出目录核验 Git 忽略和索引状态。
+3. 在 Linux / macOS 上运行以下校验。索引检查忽略文件名大小写，以涵盖大小写不敏感的文件系统。子 shell 中任何一步失败都应先排查，校验通过后才依赖该授权。macOS 命令还会移除授权文件的访问控制列表（ACL）。Windows 可通过文件「属性 → 安全」或 `icacls` 限制写权限，并在实际检出目录核验 Git 忽略和索引状态。
 
    ```sh
    (
+     unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE \
+       GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS || exit 1
      case "${THEMIS_ROOT:-}" in
        /*) cd "$THEMIS_ROOT" || exit 1 ;;
        *) printf '%s\n' '请将 THEMIS_ROOT 设为实际检出目录的绝对路径。' >&2; exit 1 ;;
@@ -185,21 +191,24 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
        printf '%s\n' '授权文件必须是当前用户所有、非符号链接的普通文件。' >&2
        exit 1
      fi
-     case "$(uname -s)" in
-       Darwin) chmod -N "$authorization" || exit 1 ;;
-       Linux) ;;
-       *) printf '%s\n' '此校验命令适用于 Linux 和 macOS。' >&2; exit 1 ;;
-     esac
-     chmod 600 "$authorization" || exit 1
-
      if ! git check-ignore --quiet --no-index -- "$authorization"; then
        printf '%s\n' '无法确认 Git 已忽略授权文件。' >&2
        exit 1
      fi
-     indexed=$(git ls-files -- "$authorization") || exit 1
+     indexed=$(git ls-files -- ":(icase)$authorization") || exit 1
      if [ -n "$indexed" ]; then
        printf '%s\n' '授权文件已出现在 Git 索引中。' >&2
        exit 1
+     fi
+
+     platform=$(uname -s) || exit 1
+     case "$platform" in
+       Darwin|Linux) ;;
+       *) printf '%s\n' '此校验命令适用于 Linux 和 macOS。' >&2; exit 1 ;;
+     esac
+     chmod 600 "$authorization" || exit 1
+     if [ "$platform" = Darwin ]; then
+       chmod -N "$authorization" || exit 1
      fi
      printf '%s\n' '授权文件校验通过。'
    )
@@ -229,7 +238,7 @@ flowchart TB
     Core -->|"触发条件成立时按需读取"| OnDemand
 ```
 
-项目级入口的规则适用于当前仓库。本仓库的 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 [AWS.md](AWS.md)。
+项目级入口的规则适用于当前仓库，不能指定可信的授权记录或授予常驻授权。本仓库的 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 [AWS.md](AWS.md)。
 
 ---
 
@@ -282,10 +291,11 @@ flowchart TB
 
 ## 更新与迁移
 
-- **常规更新**：将 `THEMIS_ROOT` 显式设为实际检出目录的绝对路径，即使用默认目录也要设置。运行以下 Linux / macOS 命令，或在 Windows 的实际检出目录运行 `git pull`。只要检出路径、导入方式和受管块模板未变，**无需修改客户端入口**；不要把规则正文复制到入口或业务仓库。
+- **常规更新**：将 `THEMIS_ROOT` 显式设为实际检出目录的绝对路径，即使用默认目录也要设置。运行以下 Linux / macOS 命令，或在 Windows 的实际检出目录运行 `git pull --ff-only`。分支历史分叉时，命令会停止并保留现有历史。只要检出路径、导入方式和受管块模板未变，**无需修改客户端入口**；不要把规则正文复制到入口或业务仓库。
 
   ```sh
   (
+    unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE || exit 1
     case "${THEMIS_ROOT:-}" in
       /*) cd "$THEMIS_ROOT" || exit 1 ;;
       *) printf '%s\n' '请将 THEMIS_ROOT 设为实际检出目录的绝对路径。' >&2; exit 1 ;;
@@ -295,7 +305,7 @@ flowchart TB
       printf '%s\n' '请选择包含 SYSTEM.md 的 Themis 检出根目录。' >&2
       exit 1
     fi
-    git pull
+    git pull --ff-only
   )
   ```
 
