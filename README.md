@@ -39,19 +39,19 @@ Themis 默认克隆到用户主目录下的 `.themis`。也可将命令的目标
 **Linux / macOS**
 
 ```sh
-git clone https://github.com/DavidHLP/agent-playbook.git "$HOME/.themis"
+git clone https://github.com/DavidHLP/Themis.git "$HOME/.themis"
 ```
 
 **Windows PowerShell**
 
 ```powershell
-git clone https://github.com/DavidHLP/agent-playbook.git (Join-Path $HOME '.themis')
+git clone https://github.com/DavidHLP/Themis.git (Join-Path $HOME '.themis')
 ```
 
 **Windows CMD**
 
 ```bat
-git clone https://github.com/DavidHLP/agent-playbook.git "%USERPROFILE%\.themis"
+git clone https://github.com/DavidHLP/Themis.git "%USERPROFILE%\.themis"
 ```
 
 ### 2. 配置客户端用户级入口
