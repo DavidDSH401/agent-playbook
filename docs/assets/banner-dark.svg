@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">Themis — Global Agent Rulebook</title>
+  <desc id="desc">Themis: A cross-runtime, lazy-loaded global rulebook for coding agents.</desc>
+  <defs>
+    <linearGradient id="bg-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E131B"/>
+      <stop offset="55%" stop-color="#121923"/>
+      <stop offset="100%" stop-color="#0D1117"/>
+    </linearGradient>
+
+    <radialGradient id="glow-dark" cx="18%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#D4A853" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="#D4A853" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#D4A853" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glow-right-dark" cx="90%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#58A6FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="gold-stroke" gradientUnits="userSpaceOnUse" x1="-80" y1="-70" x2="80" y2="70">
+      <stop offset="0%" stop-color="#F2D99B"/>
+      <stop offset="50%" stop-color="#D4A853"/>
+      <stop offset="100%" stop-color="#A87E32"/>
+    </linearGradient>
+
+    <linearGradient id="gold-top-bar" gradientUnits="userSpaceOnUse" x1="88" y1="0" x2="360" y2="0">
+      <stop offset="0%" stop-color="#D4A853" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#F0D492" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#D4A853" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="gold-bottom-bar" gradientUnits="userSpaceOnUse" x1="840" y1="0" x2="1112" y2="0">
+      <stop offset="0%" stop-color="#D4A853" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#D4A853" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#D4A853" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="gold-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E5C17B" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#D4A853" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <linearGradient id="divider-dark" gradientUnits="userSpaceOnUse" x1="364" y1="54" x2="364" y2="266">
+      <stop offset="0%" stop-color="#D4A853" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#D4A853" stop-opacity="0.38"/>
+      <stop offset="80%" stop-color="#D4A853" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#D4A853" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="grid-dark" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#8B96A8" stroke-width="0.6" stroke-opacity="0.07"/>
+    </pattern>
+
+    <clipPath id="card-clip">
+      <rect x="1" y="1" width="1198" height="318" rx="18" ry="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card-clip)">
+    <!-- Base canvas -->
+    <rect width="1200" height="320" fill="url(#bg-dark)"/>
+    <!-- Subtle architectural grid -->
+    <rect width="1200" height="320" fill="url(#grid-dark)"/>
+    <!-- Atmospheric lighting -->
+    <rect width="1200" height="320" fill="url(#glow-dark)"/>
+    <rect width="1200" height="320" fill="url(#glow-right-dark)"/>
+
+    <!-- Right-side subtle architectural arcs (layered rulebook motif) -->
+    <g transform="translate(1150, 160)" fill="none" stroke="#D4A853">
+      <circle cx="0" cy="0" r="145" stroke-width="0.8" stroke-opacity="0.1"/>
+      <circle cx="0" cy="0" r="105" stroke-width="0.8" stroke-opacity="0.14" stroke-dasharray="4 6"/>
+      <circle cx="0" cy="0" r="65" stroke-width="0.8" stroke-opacity="0.12"/>
+      <!-- Module orbital nodes -->
+      <circle cx="-105" cy="0" r="3" fill="#D4A853" fill-opacity="0.45" stroke="none"/>
+      <circle cx="-74" cy="-74" r="2.5" fill="#D4A853" fill-opacity="0.35" stroke="none"/>
+      <circle cx="-74" cy="74" r="2.5" fill="#D4A853" fill-opacity="0.35" stroke="none"/>
+    </g>
+
+    <!-- Top & bottom subtle accent hairlines -->
+    <rect x="88" y="1" width="272" height="1.6" fill="url(#gold-top-bar)"/>
+    <rect x="840" y="317.4" width="272" height="1.6" fill="url(#gold-bottom-bar)"/>
+
+    <!-- Corner registration marks -->
+    <g stroke="#8B96A8" stroke-width="1" stroke-opacity="0.32">
+      <path d="M 28 36 L 28 24 L 40 24" fill="none"/>
+      <path d="M 1172 36 L 1172 24 L 1160 24" fill="none"/>
+      <path d="M 28 284 L 28 296 L 40 296" fill="none"/>
+      <path d="M 1172 284 L 1172 296 L 1160 296" fill="none"/>
+    </g>
+
+    <!-- Subtle top-right index mark -->
+    <text x="1142" y="46" text-anchor="end"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+          font-size="11" letter-spacing="2.2" fill="#8B96A8" fill-opacity="0.6">
+      SYS · 14 MODULES
+    </text>
+
+    <!-- Left Emblem: Scales of Themis -->
+    <g transform="translate(204, 160)">
+      <!-- Outer precision rings -->
+      <circle cx="0" cy="0" r="98" fill="none" stroke="#D4A853" stroke-width="0.9" stroke-opacity="0.22" stroke-dasharray="3 6"/>
+      <circle cx="0" cy="0" r="82" fill="none" stroke="url(#gold-stroke)" stroke-width="1.1" stroke-opacity="0.42"/>
+
+      <!-- Cardinal ticks -->
+      <g stroke="#D4A853" stroke-width="1.2" stroke-opacity="0.55">
+        <line x1="0" y1="-89" x2="0" y2="-77"/>
+        <line x1="0" y1="77" x2="0" y2="89"/>
+        <line x1="-89" y1="0" x2="-77" y2="0"/>
+        <line x1="77" y1="0" x2="89" y2="0"/>
+      </g>
+
+      <!-- Central vertical pillar -->
+      <line x1="0" y1="-48" x2="0" y2="46" stroke="url(#gold-stroke)" stroke-width="2.4" stroke-linecap="round"/>
+
+      <!-- Top diamond finial -->
+      <polygon points="0,-66 6,-56 0,-46 -6,-56" fill="#0E131B" stroke="url(#gold-stroke)" stroke-width="1.6"/>
+      <circle cx="0" cy="-56" r="2" fill="#F0D492"/>
+
+      <!-- Base plinth -->
+      <path d="M -13 54 L -8 46 L 8 46 L 13 54 Z" fill="url(#gold-fill)" stroke="url(#gold-stroke)" stroke-width="1.4" stroke-linejoin="round"/>
+      <line x1="-25" y1="54" x2="25" y2="54" stroke="url(#gold-stroke)" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="-36" y1="62" x2="36" y2="62" stroke="#D4A853" stroke-width="1.5" stroke-opacity="0.65" stroke-linecap="round"/>
+
+      <!-- Balance beam -->
+      <path d="M -58 -30 Q -28 -35 -6 -30 M 6 -30 Q 28 -35 58 -30" fill="none" stroke="url(#gold-stroke)" stroke-width="2.3" stroke-linecap="round"/>
+      <circle cx="-58" cy="-30" r="2.8" fill="#F0D492"/>
+      <circle cx="58" cy="-30" r="2.8" fill="#F0D492"/>
+
+      <!-- Fulcrum collar (above pillar) -->
+      <circle cx="0" cy="-30" r="5.5" fill="#121923" stroke="url(#gold-stroke)" stroke-width="2"/>
+      <circle cx="0" cy="-30" r="2" fill="#F0D492"/>
+
+      <!-- Left suspension cords & pan -->
+      <line x1="-58" y1="-28" x2="-74" y2="12" stroke="#D4A853" stroke-width="1.2" stroke-opacity="0.78"/>
+      <line x1="-58" y1="-28" x2="-42" y2="12" stroke="#D4A853" stroke-width="1.2" stroke-opacity="0.78"/>
+      <path d="M -77 12 L -39 12 C -42 25 -74 25 -77 12 Z" fill="url(#gold-fill)" stroke="url(#gold-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+      <line x1="-70" y1="12" x2="-46" y2="12" stroke="#F0D492" stroke-width="1" stroke-opacity="0.75"/>
+
+      <!-- Right suspension cords & pan -->
+      <line x1="58" y1="-28" x2="42" y2="12" stroke="#D4A853" stroke-width="1.2" stroke-opacity="0.78"/>
+      <line x1="58" y1="-28" x2="74" y2="12" stroke="#D4A853" stroke-width="1.2" stroke-opacity="0.78"/>
+      <path d="M 39 12 L 77 12 C 74 25 42 25 39 12 Z" fill="url(#gold-fill)" stroke="url(#gold-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+      <line x1="46" y1="12" x2="70" y2="12" stroke="#F0D492" stroke-width="1" stroke-opacity="0.75"/>
+    </g>
+
+    <!-- Vertical hairline divider -->
+    <rect x="363.5" y="54" width="1.2" height="212" fill="url(#divider-dark)"/>
+
+    <!-- Right Editorial Lockup -->
+    <g transform="translate(414, 0)">
+      <!-- Eyebrow -->
+      <line x1="0" y1="86" x2="22" y2="86" stroke="#D4A853" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="32" y="90"
+            font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+            font-size="12" font-weight="600" letter-spacing="3.2" fill="#D4A853">
+        GLOBAL AGENT RULEBOOK
+      </text>
+
+      <!-- Main Wordmark -->
+      <text x="0" y="164"
+            font-family="Georgia, 'Times New Roman', 'Liberation Serif', serif"
+            font-size="68" font-weight="700" letter-spacing="10" fill="#F0F3F7">
+        THEMIS
+      </text>
+
+      <!-- Tagline -->
+      <text x="2" y="206"
+            font-family="'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+            font-size="20" font-weight="400" letter-spacing="0.6" fill="#A6B1C2">
+        跨运行时、按需加载的全局 Agent 规则体系
+      </text>
+
+      <!-- Architectural Capability Strip -->
+      <g transform="translate(0, 236)"
+         font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+         font-size="11.5" font-weight="500">
+        <!-- Pill 1 -->
+        <rect x="0" y="0" width="134" height="28" rx="6" fill="#18202C" stroke="#2B3648" stroke-width="1"/>
+        <circle cx="15" cy="14" r="2.5" fill="#D4A853"/>
+        <text x="27" y="18" fill="#D2DAE6">Cross-Runtime</text>
+
+        <!-- Pill 2 -->
+        <rect x="146" y="0" width="120" height="28" rx="6" fill="#18202C" stroke="#2B3648" stroke-width="1"/>
+        <circle cx="161" cy="14" r="2.5" fill="#D4A853"/>
+        <text x="173" y="18" fill="#D2DAE6">Lazy-Loaded</text>
+
+        <!-- Pill 3 -->
+        <rect x="278" y="0" width="120" height="28" rx="6" fill="#18202C" stroke="#2B3648" stroke-width="1"/>
+        <circle cx="293" cy="14" r="2.5" fill="#D4A853"/>
+        <text x="305" y="18" fill="#D2DAE6">Scoped Auth</text>
+
+        <!-- Pill 4 -->
+        <rect x="410" y="0" width="140" height="28" rx="6" fill="#18202C" stroke="#2B3648" stroke-width="1"/>
+        <circle cx="425" cy="14" r="2.5" fill="#D4A853"/>
+        <text x="437" y="18" fill="#D2DAE6">Evidence-First</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Outer hairline border -->
+  <rect x="1" y="1" width="1198" height="318" rx="18" ry="18" fill="none" stroke="#263142" stroke-width="1.2"/>
+</svg>
