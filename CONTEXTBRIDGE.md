@@ -1,6 +1,6 @@
 # Main Agent and Subagent context bridge
 
-Use a task record for authorized delegation. The Main Agent maintains the business context as it evolves. Subagents use the same record to request missing information and read answers. Keep live records in authorized task storage and out of commits by default. Verify each destination may receive the information and share only what the task needs.
+When participants in authorized delegation depend on evolving decisions, use a shared task record. The Main Agent maintains the business context as it evolves. Subagents use the record to request missing information and read answers. Keep live records in authorized task storage and out of commits by default. Verify each destination may receive the information and share only what the task needs.
 
 ## Role prompts
 

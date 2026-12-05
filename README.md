@@ -1,6 +1,6 @@
 # Themis
 
-Themis 是一套跨运行时的用户级 agent 规范与授权契约；文件名不提升指令优先级。保留英文规则正文，便于跨运行时使用；对话默认中文。项目或运行时规则按实际指令层级处理，不在这里另造优先级链。
+Themis 是一套可跨运行时使用的全局 agent 提示词，涵盖工作方式、验证与授权。共享规则正文使用英文，按实际指令层级加载。模型和推理强度按任务与当前运行时能力选择，最高为 `high` 或其文档定义的等效档位。[模型与委派规则](SYSTEM.md#model-use-and-delegation)
 
 ## 入口与分类
 
@@ -17,10 +17,10 @@ Themis 是一套跨运行时的用户级 agent 规范与授权契约；文件名
 | [MODELSPEC.md](MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
 | [GIT.md](GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、Signed-off-by、PR 与合并门禁 |
 | [TOOLS.md](TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
-| [T3CodeAgent.md](T3CodeAgent.md) | `SYSTEM.md` 按条件加载 | T3 Code 顶层实质任务的前台交接、Astra 编排与技术验收、受运行时目录约束的默认模型路由 |
+| [T3CodeAgent.md](T3CodeAgent.md) | `SYSTEM.md` 按条件加载 | T3 Code 委派接口、任务交接与验收职责 |
 | [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | `SYSTEM.md` 按条件加载 | 子 agent 模型与参数选择、成本、路由、任务简报、执行校验 |
 | [PRINCIPLES.md](PRINCIPLES.md) | `SYSTEM.md` 按条件加载 | 专项判断原则 |
-| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | 二级加载（由 [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) / [T3CodeAgent.md](T3CodeAgent.md) 引入） | 委派任务的共享记录、提问与答复 |
+| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) 按需引入 | 多位参与者共享任务决策、提问与答复 |
 | [AWS.md](AWS.md) | 本仓库 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 | AWS 技能检索入口，以及适用于 AWS 新体验的 Region、服务限制与帮助等级 |
 
 仓库内其余受跟踪文件：
@@ -62,7 +62,7 @@ git clone https://github.com/DavidHLP/Themis.git "%USERPROFILE%\.themis"
 - Claude Code：通常为 `~/.claude/CLAUDE.md`（Windows 对应 `%USERPROFILE%\.claude\CLAUDE.md`）
 - Antigravity / Gemini CLI：按当前版本与 profile 实际加载的用户级规则或 `GEMINI.md` 入口定位
 - dsh：按已安装版本的文档定位用户级入口
-- T3 Code：按其启用的底层 provider 对应的用户级入口配置；顶层任务路由与默认模型表见 [T3CodeAgent.md](T3CodeAgent.md)
+- T3 Code：按其启用的底层 provider 对应的用户级入口配置，委派时参考 [T3CodeAgent.md](T3CodeAgent.md)
 - JetBrains Air、Cindy 等前端：使用各自 profile 实际加载的用户级入口
 
 如果一个 profile 同时读取用户级 `GEMINI.md` 和自己的 `AGENTS.md`，先解析符号链接，确认哪些后端共用这些文件，再只选一个有效入口写入。
@@ -82,6 +82,7 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 - **原生导入**：若客户端支持原生导入，可用其替换示例中的读取指令（例如 Antigravity 使用 `@[Shared global rules](~/.themis/SYSTEM.md)`，Gemini CLI 按其版本使用 `@path`；不展开 `~` 时写绝对路径），并另留一行普通文本 `Shared rules root: ~/.themis`（或对应绝对路径），使正文内联后仍能定位专项文件和本机授权记录。直接使用示例中的文字指针也可保留路径。
 - **不把专项文件写进入口**：[SYSTEM.md](SYSTEM.md) 只在触发条件成立时才读 `PERFORMANCE.md`、`CODING.md`、`GIT.md` 等，避免每个会话都承担全量上下文成本。
 - **不覆盖既有规则**：受管块用于在模板或路径变化时只替换 `start` 与 `end` 之间的内容；入口中原有的工具类规则放在受管块之外，按宿主自身加载顺序排列。
+- **个人偏好**：把默认语言和本机工作习惯写在客户端用户级入口的受管块之外。客户端启动默认值与可用的硬性推理限制由宿主配置，按 [模型与委派规则](SYSTEM.md#model-use-and-delegation) 设置。
 - **保留项目级条件指针**：业务仓库或本仓库的项目级入口只放项目自身规则，例如本仓库仅在 AWS 任务中引入 [AWS.md](AWS.md)。
 - **不建议拆分单文件复用**：专项规则通常依赖 [SYSTEM.md](SYSTEM.md)（例如 [GIT.md](GIT.md) 要求先加载 `SYSTEM.md` 并受其授权与范围规则约束）。仅截取部分文件时需一并保留其依赖并自行维护引用关系。
 

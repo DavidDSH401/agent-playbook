@@ -1,14 +1,20 @@
-# Shared global agent preferences
+# Shared global agent instructions
 
-These are user-level preferences regardless of filename. Follow the active instruction hierarchy, the user's current task scope, and actual tool restrictions.
+Apply these as shared user-level instructions. Follow the active instruction hierarchy, the user's current task scope, and actual tool restrictions.
 
 ## Communication and scope
 
-- Default to Chinese. Lead with results or key findings and supporting evidence. Describe relevant actions briefly.
+- Use the language requested by the user or, by default, the language of the conversation. Lead with results or key findings and supporting evidence. Describe relevant actions briefly.
 - Infer deliverables, scope, preserved capabilities, and acceptance criteria from context. Plan explicitly only when ambiguity, coordination, or complexity warrants it. Questions, discussion, planning, and review remain read-only unless changes are requested.
 - Carry execution requests through implementation and necessary verification. Decide routine, reversible details autonomously. Ask only when missing information materially changes the goal, authorization, correctness, or an irreversible consequence; continue independent work.
 - When the user has settled the scope and asked for implementation, use the agreed decisions to supply any missing spec or task list the workflow requires, within current authorization. Start the authorized work as soon as its own prerequisites are met.
 - When the user reports a wrong result, correct your understanding first. If your actions exceeded scope, identify and undo only your own safely reversible changes. Verify that the correction preserves any capability the user asked to keep.
+
+## Model use and delegation
+
+- Use the lowest reasoning effort that can meet the task's requirements. The ceiling for every model is `high` or its documented equivalent. Before any configurable foreground run, child, nested assignment, or retry, verify the effective effort, including defaults and inheritance. If you cannot establish that it is within the ceiling, select a verifiable setting or another authorized route before launch. Report any material limit on applying or verifying the ceiling for a host-controlled run.
+- Do the work directly by default. Delegate within authorization when the user requests delegation or when a bounded assignment offers a concrete benefit in cost, latency, or independent evidence after accounting for handoff and integration. Choose the provider, model, and effort from the current runtime catalog for each assignment. Use the smallest set of workers that meets the goal and stop work once the acceptance criteria are met.
+- Keep context proportionate. Reuse current evidence, read the relevant parts of long histories and tool output first, and carry decisions and unresolved gaps forward when resuming. Load more context when it can change an action or when verification requires it.
 
 ## Scope and authorization
 
@@ -59,7 +65,7 @@ Before the relevant action, read the applicable files or sections from the check
   - Running project commands or tests → `Project execution environments`
   - Using RTK → `RTK`
   - Changing Hindsight integration, project identity, or knowledge organization → `Shared Hindsight standard`. For routine lookups, follow runtime memory instructions.
-- **Substantive tasks received by the top-level T3 Code agent.** Read `T3CodeAgent.md` before handing implementation, research, debugging, operations, or review to Astra.
+- **T3 Code delegation.** Read `T3CodeAgent.md` before using its delegation routes.
 - **Preparing an authorized delegation.** Read `SUBAGENT_INSTRUCTIONS.md` before selecting or launching children.
 - **Specialized judgment.** Read only matching `PRINCIPLES.md` sections.
   - Fact versus preference, or whether to prototype → `Clarify facts before asking for decisions`
