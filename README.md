@@ -144,3 +144,4 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 | [Caveman](https://github.com/JuliusBrussee/caveman) | 缩短 agent 的回复并压缩工具输出，原始输出可恢复。 |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | 为代码审查、调试和测试驱动开发等工程任务提供可复用的 agent 技能。 |
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 引导 agent 用足以解决问题的最小改动完成任务，减少过度设计。 |
+| [T3 Code](https://github.com/pingdotgg/t3code) | 从任意电脑或手机远程访问和控制 Codex、Claude Code 等编码 agent。 |
