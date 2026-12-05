@@ -163,7 +163,7 @@
       <text x="2" y="206"
             font-family="'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
             font-size="20" font-weight="400" letter-spacing="0.6" fill="#4B5563">
-        跨运行时、按需加载的全局 Agent 规则体系
+        Shared rules for coding agents across runtimes
       </text>
 
       <!-- Architectural Capability Strip -->
